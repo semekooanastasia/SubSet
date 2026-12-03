@@ -14,7 +14,7 @@ function decimal(value) {
 // K2 prototipā ir divi ekrāni ar atšķirīgiem laukiem:
 // S-06 (no kataloga) — tarifs, summa, regularitāte, datums;
 // S-05M (manuāli) — priekšskatījums, nosaukums, summa, regularitāte, datums, kategorija.
-export default function SubscriptionForm({ initial, catalogItem, onSubmit, submitLabel = 'Turpināt' }) {
+export default function SubscriptionForm({ initial, catalogItem, onSubmit, submitLabel = 'Continue' }) {
   const fromCatalog = Boolean(catalogItem);
   const dateRef = useRef(null);
 
@@ -22,7 +22,7 @@ export default function SubscriptionForm({ initial, catalogItem, onSubmit, submi
   // Latviski decimāldaļu atdala komats, tāpat kā prototipā un formatMoney izvadē.
   const [amount, setAmount] = useState(initial.amount != null ? decimal(initial.amount) : '');
   const [cycle, setCycle] = useState(initial.cycle || 'monthly');
-  const [category, setCategory] = useState(initial.category || 'Cits');
+  const [category, setCategory] = useState(initial.category || 'Other');
   const [nextPayment, setNextPayment] = useState(initial.nextPayment || '');
   const [planLabel, setPlanLabel] = useState(initial.planLabel || '');
   const [trial, setTrial] = useState(Boolean(initial.trialUntil));
@@ -75,29 +75,26 @@ export default function SubscriptionForm({ initial, catalogItem, onSubmit, submi
   }
 
   const cycleChips = [
-    { value: 'monthly', label: 'Reizi mēnesī' },
-    { value: 'yearly', label: 'Reizi gadā' },
+    { value: 'monthly', label: 'Monthly' },
+    { value: 'yearly', label: 'Yearly' },
   ];
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form fields" onSubmit={submit}>
       {fromCatalog ? (
         <div className="service-card">
           <ServiceIcon catalogId={catalogItem.id} category={catalogItem.category} name={catalogItem.name} />
-          <div>
-            <div className="service-name">{catalogItem.name}</div>
-            <div className="service-meta">{catalogItem.category}, aizpildīts no kataloga</div>
-          </div>
+          <div className="service-name">{catalogItem.name}</div>
         </div>
       ) : (
         <div className="field">
-          <span className="label">Priekšskatījums sarakstā</span>
+          <span className="label">Preview in the list</span>
           <div className="service-card muted-card">
             <ServiceIcon category={category} name={name} />
             <div className="service-body">
-              <div className="service-name">{name.trim() || 'Nosaukums'}</div>
+              <div className="service-name">{name.trim() || 'Name'}</div>
               <div className="service-meta">
-                {nextPayment ? nextPayment.split('-').reverse().join('.') : 'Datums'}, {category}
+                {nextPayment ? nextPayment.split('-').reverse().join('.') : 'Date'}, {category}
               </div>
             </div>
             <div className="service-amount">{formatMoney(amountOk ? amountValue : 0)}</div>
@@ -107,7 +104,7 @@ export default function SubscriptionForm({ initial, catalogItem, onSubmit, submi
 
       {fromCatalog && (
         <div className="field">
-          <span className="label">Tarifs</span>
+          <span className="label">Plan</span>
           <div className="chips">
             {catalogItem.plans.map((plan) => (
               <button
@@ -126,19 +123,38 @@ export default function SubscriptionForm({ initial, catalogItem, onSubmit, submi
 
       {!fromCatalog && (
         <div className="field">
-          <label className="label" htmlFor="name">Nosaukums *</label>
+          <label className="label" htmlFor="name">Name *</label>
           <input
             id="name"
             className="input"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Piem., sporta klubs"
+            placeholder="e.g. Gym membership"
           />
         </div>
       )}
 
+      {!fromCatalog && (
+        <div className="field">
+          <span className="label">Category</span>
+          <div className="chips">
+            {CATEGORIES.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={`chip ${category === item ? 'active' : ''}`}
+                onClick={() => setCategory(item)}
+              >
+                {category === item && <Icon name="check" size={16} />}
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="field">
-        <label className="label" htmlFor="amount">Summa (€) *</label>
+        <label className="label" htmlFor="amount">Amount (€) *</label>
         <div className="input-suffix">
           <input
             id="amount"
@@ -146,14 +162,14 @@ export default function SubscriptionForm({ initial, catalogItem, onSubmit, submi
             inputMode="decimal"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-            placeholder="Piem., 12,99"
+            placeholder="e.g. 12,99"
           />
           <span className="suffix-text">€</span>
         </div>
       </div>
 
       <div className="field">
-        <span className="label">Regularitāte *</span>
+        <span className="label">Billing *</span>
         <div className="chips">
           {cycleChips.map((item) => (
             <button
@@ -171,7 +187,7 @@ export default function SubscriptionForm({ initial, catalogItem, onSubmit, submi
 
       <div className="field">
         <label className="label" htmlFor="date">
-          {trial ? 'Izmēģinājums beidzas *' : 'Nākamā maksājuma datums *'}
+          {trial ? 'Trial ends *' : 'Next payment date *'}
         </label>
         <div className="input-suffix">
           <input
@@ -183,46 +199,26 @@ export default function SubscriptionForm({ initial, catalogItem, onSubmit, submi
             value={trial ? trialUntil : nextPayment}
             onChange={(event) => (trial ? setTrialUntil : setNextPayment)(event.target.value)}
           />
-          <button type="button" className="suffix-link" onClick={openPicker}>Izvēlēties</button>
+          <button type="button" className="suffix-link" onClick={openPicker}>Choose</button>
         </div>
-        {trial && <p className="hint">Pirmais maksājums tiks gaidīts šajā datumā.</p>}
+        {trial && <p className="hint">The first payment is expected on this date.</p>}
       </div>
 
       <div className="field switch-row">
-        <span className="label" style={{ margin: 0 }}>Bezmaksas izmēģinājums</span>
+        <span className="label" style={{ margin: 0 }}>Free trial</span>
         <button
           type="button"
           className={`switch ${trial ? 'on' : ''}`}
           onClick={() => setTrial((current) => !current)}
-          aria-label="Bezmaksas izmēģinājums"
+          aria-label="Free trial"
         />
       </div>
 
-      {!fromCatalog && (
-        <div className="field">
-          <span className="label">Kategorija</span>
-          <div className="chips">
-            {CATEGORIES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className={`chip ${category === item ? 'active' : ''}`}
-                onClick={() => setCategory(item)}
-              >
-                {category === item && <Icon name="check" size={16} />}
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {apiError && <p className="error">{apiError.message} (kods: {apiError.code})</p>}
+      {apiError && <p className="error">{apiError.message} (code: {apiError.code})</p>}
 
       <div className="action-bar">
-        <p className="action-hint">Aizpildi obligātos laukus (*), lai turpinātu.</p>
         <button type="submit" className="btn btn-primary btn-block" disabled={!valid || busy}>
-          {busy ? 'Saglabā…' : submitLabel}
+          {busy ? 'Saving…' : submitLabel}
         </button>
       </div>
     </form>

@@ -13,13 +13,13 @@ export default function AbonementaDatiPage({ params }) {
   const { catalog, setDraft, status } = useStore();
   const item = catalog.find((entry) => entry.id === serviceId);
 
-  if (status !== 'ready') return <div className="content"><p className="state-hint">Ielādē…</p></div>;
+  if (status !== 'ready') return <div className="content"><p className="state-hint">Loading…</p></div>;
 
   if (!item) {
     return (
       <>
-        <TopBar title="Pakalpojums nav atrasts" back />
-        <div className="content"><p className="state-hint">Šāds pakalpojums katalogā nav atrodams.</p></div>
+        <TopBar title="Service not found" back />
+        <div className="content"><p className="state-hint">This service is not in the catalog.</p></div>
       </>
     );
   }
@@ -40,7 +40,7 @@ export default function AbonementaDatiPage({ params }) {
             planLabel: plan.label,
             nextPayment: '',
           }}
-          submitLabel="Turpināt"
+          submitLabel="Continue"
           onSubmit={(values) => {
             setDraft(values);
             router.push('/pievienot/parskats');

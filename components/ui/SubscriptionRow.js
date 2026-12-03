@@ -17,14 +17,14 @@ export default function SubscriptionRow({ subscription, catalogItem }) {
         <div className="row-name">{subscription.name}</div>
         <div className="row-meta">
           {trial
-            ? `Bez maksas līdz ${formatDate(subscription.trialUntil)}, tad ${formatMoney(subscription.amountAfterTrial)}`
-            : `${formatDateWithWeekday(dueISO)}, ${subscription.category}`}
+            ? `Until ${formatDate(subscription.trialUntil)}, then ${formatMoney(subscription.amountAfterTrial)}`
+            : formatDateWithWeekday(dueISO)}
         </div>
       </div>
       <div className="row-right">
         <div className="row-amount">{formatSigned(chargeAmount(subscription))}</div>
         <span className={trial ? 'badge trial' : `badge ${days <= 3 ? 'soon' : ''}`}>
-          {trial ? 'IZMĒĢINĀJUMS' : shortDaysBadge(days)}
+          {trial ? 'Free trial' : shortDaysBadge(days)}
         </span>
       </div>
     </Link>

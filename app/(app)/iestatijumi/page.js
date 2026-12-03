@@ -1,6 +1,8 @@
 'use client';
 
-// S-12: iestatījumi, paziņojumi un datu imports.
+// S-12: iestatījumi un paziņojumi.
+// Bankas izraksta imports šeit vairs nav rindas — to atver ātrā darbība
+// "Bank import" sākuma ekrānā (/iestatijumi?imports=1).
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useStore } from '../../../components/providers/StoreProvider.js';
@@ -14,10 +16,10 @@ import { BASE_URL } from '../../../lib/api/client.js';
 import { notificationsSupported, permissionGranted, requestPermission } from '../../../lib/notifications.js';
 
 const REMINDERS = [
-  { value: 1, label: '1 dienu pirms' },
-  { value: 2, label: '2 dienas pirms' },
-  { value: 3, label: '3 dienas pirms' },
-  { value: 7, label: '1 nedēļu pirms' },
+  { value: 1, label: '1 day before' },
+  { value: 2, label: '2 days before', hint: 'recommended' },
+  { value: 3, label: '3 days before' },
+  { value: 7, label: '1 week before' },
 ];
 
 export default function IestatijumiPage() {
@@ -40,12 +42,12 @@ export default function IestatijumiPage() {
       return;
     }
     if (!notificationsSupported()) {
-      setNotice('Šī ierīce neatbalsta lokālos paziņojumus.');
+      setNotice('This device does not support local notifications.');
       return;
     }
     const granted = permissionGranted() || await requestPermission();
     if (!granted) {
-      setNotice('Paziņojumi ir bloķēti ierīces iestatījumos.');
+      setNotice('Notifications are blocked in your device settings.');
       return;
     }
     setNotice('');
@@ -56,62 +58,77 @@ export default function IestatijumiPage() {
 
   return (
     <>
-      <TopBar title="Iestatījumi" />
+      <TopBar title="Settings" />
 
       <div className="content">
-        <h2 className="section-title">Profils</h2>
-        <div className="info-list">
-          <div className="info-row"><span>Vārds</span><span>{user?.name || '—'}</span></div>
-          <div className="info-row"><span>E-pasts</span><span>{user?.email || '—'}</span></div>
-        </div>
-
-        <h2 className="section-title">Paziņojumi</h2>
-        <div className="info-list">
-          <div className="info-row">
-            <span>Atgādinājumi pirms maksājuma</span>
-            <button
-              type="button"
-              className={`switch ${settings.notificationsEnabled ? 'on' : ''}`}
-              onClick={toggleNotifications}
-              aria-label="Ieslēgt paziņojumus"
-            />
+        <section className="settings-section">
+          <h2 className="settings-title">Profile</h2>
+          <div className="info-list">
+            <div className="info-row"><span>Name</span><span>{user?.name || '—'}</span></div>
+            <div className="info-row"><span>Email</span><span>{user?.email || '—'}</span></div>
           </div>
-          <div className="info-row">
-            <span>Brīdināt</span>
-            <select
-              className="input compact"
-              value={settings.reminderDays}
-              onChange={(event) => setSettings({ ...settings, reminderDays: Number(event.target.value) })}
-            >
-              {REMINDERS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-          </div>
-        </div>
-        {notice && <p className="error">{notice}</p>}
+        </section>
 
-        <h2 className="section-title">Izskats</h2>
-        <div className="info-list">
-          <div className="info-row">
-            <span>Tumšais režīms</span>
-            <button
-              type="button"
-              className={`switch ${settings.theme === 'dark' ? 'on' : ''}`}
-              onClick={() => setSettings({ ...settings, theme: settings.theme === 'dark' ? 'light' : 'dark' })}
-              aria-label="Tumšais režīms"
-            />
+        <section className="settings-section">
+          <h2 className="settings-title">Notifications</h2>
+          <div className="info-list">
+            <div className="info-row">
+              <span className="row-label">
+                Payment reminders
+                <span className="row-sub">Local notifications — they work without internet.</span>
+              </span>
+              <button
+                type="button"
+                className={`switch ${settings.notificationsEnabled ? 'on' : ''}`}
+                onClick={toggleNotifications}
+                role="switch"
+                aria-checked={settings.notificationsEnabled}
+                aria-label="Payment reminders"
+              />
+            </div>
+            {REMINDERS.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                className={`radio-row ${settings.reminderDays === item.value ? 'on' : ''}`.trim()}
+                onClick={() => setSettings({ ...settings, reminderDays: item.value })}
+                disabled={!settings.notificationsEnabled}
+                aria-pressed={settings.reminderDays === item.value}
+              >
+                <span className="radio-mark" aria-hidden="true" />
+                {item.label}{item.hint ? ` (${item.hint})` : ''}
+              </button>
+            ))}
           </div>
-        </div>
+          {notice && <p className="error">{notice}</p>}
+        </section>
 
-        <h2 className="section-title">Dati</h2>
-        <div className="info-list">
-          <button type="button" className="info-row as-button" onClick={() => setImporting(true)}>
-            <span>Importēt bankas izrakstu (.csv)</span><Icon name="chevron-right" size={20} className="muted" />
-          </button>
-          <div className="info-row"><span>Serveris</span><span className="muted mono">{BASE_URL}</span></div>
-          <button type="button" className="info-row as-button" onClick={() => setSigningOut(true)}>
-            <span className="danger">Iziet no profila</span><Icon name="chevron-right" size={20} className="muted" />
-          </button>
-        </div>
+        <section className="settings-section">
+          <h2 className="settings-title">Appearance</h2>
+          <div className="info-list">
+            <div className="info-row">
+              <span>Dark mode</span>
+              <button
+                type="button"
+                className={`switch ${settings.theme === 'dark' ? 'on' : ''}`}
+                onClick={() => setSettings({ ...settings, theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+                role="switch"
+                aria-checked={settings.theme === 'dark'}
+                aria-label="Dark mode"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="settings-section">
+          <h2 className="settings-title">Account</h2>
+          <div className="info-list">
+            <button type="button" className="info-row as-button" onClick={() => setSigningOut(true)}>
+              <span className="danger">Sign out</span><Icon name="chevron-right" size={20} className="muted" />
+            </button>
+            <div className="info-row"><span>Server</span><span className="muted mono">{BASE_URL}</span></div>
+          </div>
+        </section>
       </div>
 
       {importing && (
@@ -135,9 +152,9 @@ export default function IestatijumiPage() {
 
       {signingOut && (
         <ConfirmModal
-          title="Iziet no profila?"
-          message="Dati paliek serverī, tu vari atkal pieteikties ar to pašu e-pastu."
-          confirmLabel="Iziet"
+          title="Sign out?"
+          message="Your data stays on the server — you can sign back in with the same email."
+          confirmLabel="Sign out"
           onCancel={() => setSigningOut(false)}
           onConfirm={() => { clearSession(); router.replace('/ieeja'); }}
         />

@@ -99,6 +99,6 @@ export function StoreProvider({ children }) {
 
 export function useStore() {
   const value = useContext(StoreContext);
-  if (!value) throw new Error('useStore jālieto StoreProvider iekšienē');
+  if (!value) throw new Error('useStore must be used inside StoreProvider');
   return value;
 }

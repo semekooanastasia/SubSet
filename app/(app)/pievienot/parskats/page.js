@@ -13,11 +13,11 @@ import {
   chargeAmount, formatMoney, formatSigned, monthlyTotal, yearlyEquivalent,
 } from '../../../../lib/domain/money.js';
 
-// "1 dienu", "2 dienas", "1 nedēļu" — tāpat kā iestatījumos.
+// "1 day", "2 days", "1 week" — tāpat kā iestatījumos.
 function beforeLabel(days) {
-  if (days === 7) return '1 nedēļu';
-  if (days === 1) return '1 dienu';
-  return `${days} dienas`;
+  if (days === 7) return '1 week';
+  if (days === 1) return '1 day';
+  return `${days} days`;
 }
 
 export default function ParskatsPage() {
@@ -36,7 +36,7 @@ export default function ParskatsPage() {
     if (!draft && !saved) router.replace('/pievienot');
   }, [draft, saved, router]);
 
-  if (!draft) return <div className="content"><p className="state-hint">Ielādē…</p></div>;
+  if (!draft) return <div className="content"><p className="state-hint">Loading…</p></div>;
 
   const inTrial = Boolean(draft.trialUntil);
 
@@ -46,7 +46,7 @@ export default function ParskatsPage() {
     trialUntil: null,
     amount: inTrial ? draft.amountAfterTrial : draft.amount,
   };
-  const cycleLabel = draft.cycle === 'yearly' ? '/gadā' : '/mēn.';
+  const cycleLabel = draft.cycle === 'yearly' ? '/year' : '/mo';
 
   async function confirm() {
     if (busy) return;
@@ -65,7 +65,7 @@ export default function ParskatsPage() {
 
   return (
     <>
-      <TopBar title="Pārbaudi pirms saglabāšanas" back />
+      <TopBar title="Review before saving" back />
 
       <div className="review-content">
         <section className="review-card">
@@ -78,25 +78,25 @@ export default function ParskatsPage() {
           </div>
 
           <div className="info-row">
-            <span>Pakalpojums</span>
+            <span>Service</span>
             <span>{draft.planLabel ? `${draft.name}, ${draft.planLabel}` : draft.name}</span>
           </div>
           {inTrial && (
             <div className="info-row">
-              <span>Bez maksas līdz</span>
+              <span>Free until</span>
               <span>{formatDate(draft.trialUntil)}</span>
             </div>
           )}
           <div className="info-row">
-            <span>{inTrial ? 'Pirmais maksājums' : 'Nākamais maksājums'}</span>
+            <span>{inTrial ? 'First payment' : 'Next payment'}</span>
             <span>{formatDateWithWeekdayYear(draft.nextPayment)}</span>
           </div>
           <div className="info-row">
-            <span>Kategorija</span>
+            <span>Category</span>
             <span>{draft.category}</span>
           </div>
           <div className="info-row">
-            <span>Gadā kopā</span>
+            <span>Total per year</span>
             <span>{formatMoney(yearlyEquivalent(charged))}</span>
           </div>
         </section>
@@ -104,26 +104,26 @@ export default function ParskatsPage() {
         <div className="notice">
           <Icon name="info" size={20} />
           <div>
-            <p className="notice-title">Atgādinājums {formatReminder(draft.nextPayment, settings.reminderDays)}</p>
+            <p className="notice-title">Reminder {formatReminder(draft.nextPayment, settings.reminderDays)}</p>
             <p className="notice-text">
-              {beforeLabel(settings.reminderDays)} pirms norakstīšanas. Laiku var mainīt iestatījumos.
+              {beforeLabel(settings.reminderDays)} before the charge. You can change this in Settings.
             </p>
           </div>
         </div>
 
         <p className="impact">
-          <span>Kopā mēnesī: {formatMoney(monthlyTotal(subscriptions))} →</span>
+          <span>Monthly spend: {formatMoney(monthlyTotal(subscriptions))} →</span>
           <strong>{formatMoney(monthlyTotal([...subscriptions, draft]))}</strong>
         </p>
 
-        {apiError && <p className="error">{apiError.message} (kods: {apiError.code})</p>}
+        {apiError && <p className="error">{apiError.message} (code: {apiError.code})</p>}
       </div>
 
       <div className="action-bar">
         <button type="button" className="btn btn-primary btn-block" onClick={confirm} disabled={busy}>
-          {busy ? 'Saglabā…' : 'Apstiprināt un saglabāt'}
+          {busy ? 'Saving…' : 'Confirm and save'}
         </button>
-        <button type="button" className="btn-link" onClick={() => router.back()}>Labot</button>
+        <button type="button" className="btn-link" onClick={() => router.back()}>Edit</button>
       </div>
     </>
   );

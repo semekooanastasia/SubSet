@@ -21,7 +21,7 @@ export default function ImportSheet({ catalog = [], onImport, onClose }) {
     const found = parseStatement(text, catalog);
     if (found.length === 0) {
       setCandidates([]);
-      setError('Failā netika atrasti regulārie maksājumi.');
+      setError('No recurring payments were found in this file.');
       return;
     }
     setCandidates(found);
@@ -44,19 +44,19 @@ export default function ImportSheet({ catalog = [], onImport, onClose }) {
       <div className="sheet" onClick={(event) => event.stopPropagation()}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2>Importēt no bankas izraksta</h2>
-          <button type="button" className="btn-link" onClick={onClose}>Aizvērt</button>
+          <h2>Import from a bank statement</h2>
+          <button type="button" className="btn-link" onClick={onClose}>Close</button>
         </div>
 
         {candidates === null ? (
           <>
             <label className="file-drop" style={{ display: 'block' }}>
               <div className="file-drop-icon"><Icon name="add" size={28} /></div>
-              Izvēlieties bankas pēdējā mēneša pārskata .csv failu
+              Choose a .csv file with last month’s bank statement
               <input type="file" accept=".csv,text/csv" onChange={handleFile} style={{ display: 'none' }} />
             </label>
             <p className="tiny muted" style={{ marginTop: 12 }}>
-              Sistēma pārbaudīs transakcijas un piedāvās apstiprināt atpazītos regulāros maksājumus.
+              We’ll scan the transactions and let you confirm the recurring payments we recognize.
             </p>
           </>
         ) : (
@@ -64,7 +64,7 @@ export default function ImportSheet({ catalog = [], onImport, onClose }) {
             {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
             {candidates.length > 0 && (
               <>
-                <p className="section-title">Atrastie pakalpojumi</p>
+                <p className="section-title">Services found</p>
                 <div className="list">
                   {candidates.map((item) => {
                     const catalogItem = findCatalogItem(item.catalogId);
@@ -100,15 +100,15 @@ export default function ImportSheet({ catalog = [], onImport, onClose }) {
               </>
             )}
 
-            <div className="row" style={{ marginTop: 18 }}>
-              <button type="button" className="btn btn-ghost" onClick={onClose}>Atcelt</button>
+            <div className="sheet-actions">
+              <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
               <button
                 type="button"
                 className="btn btn-primary"
                 disabled={chosenCount === 0}
                 onClick={confirm}
               >
-                Importēt ({chosenCount})
+                Import ({chosenCount})
               </button>
             </div>
           </>

@@ -14,6 +14,10 @@ Pieteikšanās: jebkurš e-pasts ar `@`; paroli šī versija neprasa.
 Abonementu pārvaldības lietotne: apkopo visus lietotāja aktīvos abonementus vienuviet,
 rāda gaidāmos maksājumus laika skalā un brīdina pirms naudas norakstīšanas.
 
+Saskarnes valoda ir angļu, un vizuālais slānis seko jaunajam Figma maketam
+(sākuma ekrāns S-04, mezgls `100:1728`). Summas joprojām tiek formatētas ar
+komatu (`lv-LV`), tāpat kā maketā: `49,97€`.
+
 RTU studiju projekts (4. kurss). Autore: Anastasija Semeko.
 
 ### Testa servera scenāriji
@@ -38,6 +42,7 @@ Būvēšana: `npm run build`.
 ## Tehnoloģijas
 
 - Next.js 16 (App Router) + React 19, bez UI bibliotēkām
+- Tipogrāfija: Inter caur `next/font/google`; krāsas un atstatumi — CSS mainīgie `app/globals.css`
 - Dati nāk no REST API; izstrādē to aizstāj testa serveris `mock-server/` (tīrs Node, bez atkarībām)
 - Sesijas marķieris un lietotāja iestatījumi tiek glabāti pārlūkā (`localStorage`)
 - Lokālie paziņojumi ar pārlūka `Notification` API
@@ -47,15 +52,16 @@ Būvēšana: `npm run build`.
 
 | Ceļš | Saturs |
 | --- | --- |
-| `app/` | Maršruti (K2 prototipa ekrāni), globālie stili |
+| `app/` | Maršruti (prototipa ekrāni), globālie stili un dizaina tokeni |
 | `app/(app)/` | Ekrāni aiz autentifikācijas ar kopīgu navigāciju |
 | `components/ui/` | Atkārtoti lietojamie UI elementi |
 | `components/states/` | Ielādes, tukšais un kļūdas stāvoklis |
 | `components/providers/` | Datu glabātuve (`StoreProvider`) |
 | `lib/api/` | API klients: bāzes adrese, galvenes, viens kļūdas tips, galapunkti |
 | `lib/domain/` | Naudas un datumu loģika, kategorijas |
-| `public/icons/` | Saskarnes ikonas no K2 prototipa (SVG) |
-| `public/logos/` | Pakalpojumu logotipi no K2 prototipa |
+| `public/icons/` | Saskarnes ikonas no Figma (SVG) |
+| `public/logos/` | Pakalpojumu logotipi no Figma |
+| `public/decor/` | Sākuma ekrāna gradienta gaismas plankumi (SVG) |
 | `mock-server/` | Testa serveris bez atkarībām |
 | `tests/` | Vienībtesti naudas, datumu un .csv loģikai |
 | `docs/` | Sprinta plāni, API līgums un aizpildītā sprinta kartīte |

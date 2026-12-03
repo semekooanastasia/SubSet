@@ -54,36 +54,36 @@ export default function IeejaPage() {
           ))}
           <div className="orbit-center">
             <div className="orbit-amount">{formatMoney(62.96)}</div>
-            <div className="orbit-caption">mēnesī par 6 abonementiem</div>
+            <div className="orbit-caption">a month across 6 subscriptions</div>
           </div>
         </div>
       </div>
 
       <form className="auth-form" onSubmit={submit}>
-        <h1>Ienāc vai izveido kontu</h1>
-        <p className="auth-lead">Ievadi savu e-pastu. Ja konta vēl nav, mēs to izveidosim.</p>
+        <h1>Sign in or create an account</h1>
+        <p className="auth-lead">Enter your email. If you don’t have an account yet, we’ll create one.</p>
 
-        <label className="label" htmlFor="email">E-pasts</label>
+        <label className="label" htmlFor="email">Email</label>
         <input
           id="email"
           className={`input ${error ? 'invalid' : ''}`}
           type="email"
           inputMode="email"
           autoComplete="email"
-          placeholder="vards@epasts.lv"
+          placeholder="name@email.com"
           value={email}
           onChange={(event) => { setEmail(event.target.value); setError(null); }}
           required
         />
 
-        {error && <p className="error">{error.message} (kods: {error.code})</p>}
+        {error && <p className="error">{error.message} (code: {error.code})</p>}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-          {busy ? 'Pieslēdzas…' : 'Turpināt'}
+          {busy ? 'Signing in…' : 'Continue'}
         </button>
 
         <p className="auth-terms">
-          Turpinot tu piekrīti <u>Lietošanas noteikumiem</u> un <u>Privātuma paziņojumam</u>.
+          By continuing you agree to the <u>Terms of Use</u> and the <u>Privacy Notice</u>.
         </p>
       </form>
     </main>

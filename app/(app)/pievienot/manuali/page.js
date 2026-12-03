@@ -12,11 +12,11 @@ export default function ManualiPage() {
 
   return (
     <>
-      <TopBar title="Pievienot manuāli" back />
+      <TopBar title="Custom plan" back />
       <div className="content">
         <SubscriptionForm
-          initial={{ name: '', category: 'Cits', cycle: 'monthly', nextPayment: '' }}
-          submitLabel="Turpināt"
+          initial={{ name: '', category: 'Other', cycle: 'monthly', nextPayment: '' }}
+          submitLabel="Continue"
           onSubmit={(values) => {
             setDraft(values);
             router.push('/pievienot/parskats');

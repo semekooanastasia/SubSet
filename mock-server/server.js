@@ -47,17 +47,17 @@ async function readBody(req) {
 function requireAuth(req, res) {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
-    fail(res, 401, 'AUTH-01', 'Nepieciešama autorizācija.');
+    fail(res, 401, 'AUTH-01', 'Authorization required.');
     return false;
   }
   return true;
 }
 
 function validate(body) {
-  if (!body) return 'Nederīgs JSON.';
-  if (!body.name || !String(body.name).trim()) return 'Nosaukums ir obligāts.';
-  if (body.amount === undefined || Number.isNaN(Number(body.amount))) return 'Summa ir obligāta.';
-  if (!body.nextPayment) return 'Nākamā maksājuma datums ir obligāts.';
+  if (!body) return 'Invalid JSON.';
+  if (!body.name || !String(body.name).trim()) return 'Name is required.';
+  if (body.amount === undefined || Number.isNaN(Number(body.amount))) return 'Amount is required.';
+  if (!body.nextPayment) return 'Next payment date is required.';
   return null;
 }
 
@@ -74,7 +74,7 @@ const server = createServer(async (req, res) => {
   await new Promise((resolve) => setTimeout(resolve, LATENCY));
 
   if (SCENARIO === 'error' && path !== '/api/health') {
-    fail(res, 500, 'SYNC-01', 'Testa serveris atgriež kļūdu (MOCK_SCENARIO=error).');
+    fail(res, 500, 'SYNC-01', 'The mock server is returning an error (MOCK_SCENARIO=error).');
     return;
   }
 
@@ -87,7 +87,7 @@ const server = createServer(async (req, res) => {
   if (path === '/api/auth/login' && req.method === 'POST') {
     const body = await readBody(req);
     if (!body?.email || !String(body.email).includes('@')) {
-      fail(res, 400, 'AUTH-02', 'Nederīgs e-pasta formāts.');
+      fail(res, 400, 'AUTH-02', 'Invalid email format.');
       return;
     }
     send(res, 200, {
@@ -125,7 +125,7 @@ const server = createServer(async (req, res) => {
         planLabel: body.planLabel ?? '',
         amount: Number(body.amount),
         cycle: body.cycle === 'yearly' ? 'yearly' : 'monthly',
-        category: body.category ?? 'Cits',
+        category: body.category ?? 'Other',
         nextPayment: body.nextPayment,
         trialUntil: body.trialUntil ?? null,
         amountAfterTrial: body.amountAfterTrial ?? null,
@@ -154,7 +154,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'PATCH') {
       const body = await readBody(req);
       if (!body) {
-        fail(res, 400, 'VALID-02', 'Nederīgs JSON.');
+        fail(res, 400, 'VALID-02', 'Invalid JSON.');
         return;
       }
       const updated = { ...subscriptions[index], ...body, id };
@@ -170,9 +170,9 @@ const server = createServer(async (req, res) => {
     }
   }
 
-  fail(res, 404, 'HTTP-404', `Nezināms ceļš: ${req.method} ${path}`);
+  fail(res, 404, 'HTTP-404', `Unknown path: ${req.method} ${path}`);
 });
 
 server.listen(PORT, () => {
-  console.log(`SubSet testa serveris: http://localhost:${PORT}  (scenārijs: ${SCENARIO})`);
+  console.log(`SubSet mock server: http://localhost:${PORT}  (scenario: ${SCENARIO})`);
 });
