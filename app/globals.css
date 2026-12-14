@@ -416,6 +416,65 @@ a { color: inherit; text-decoration: none; }
   letter-spacing: var(--ls-subtitle); color: var(--text);
 }
 .row-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* ---------- Paziņojumu ekrāns ---------- */
+/* Kartīte atkārto S-13 push paziņojumu: jautājums un divas atbildes. */
+.alert {
+  padding: 16px; margin-bottom: 8px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.alert-head { display: flex; gap: 12px; align-items: flex-start; }
+.alert-copy { min-width: 0; }
+.alert-title {
+  margin: 0; font-size: 16px; font-weight: 500; line-height: 24px;
+  letter-spacing: var(--ls-subtitle); color: var(--text);
+}
+.alert-body {
+  margin: 4px 0 0; font-size: 14px; font-weight: 400; line-height: 20px;
+  letter-spacing: var(--ls-label); color: var(--text-2);
+}
+.alert-actions { display: flex; gap: 8px; margin-top: 14px; }
+.alert-btn {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  height: 44px; padding: 0 12px; border: none; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary-on-soft);
+  font-size: 14px; font-weight: 500; letter-spacing: var(--ls-label);
+  text-decoration: none; cursor: pointer;
+}
+.alert-btn:active { background: #ded8ff; }
+
+/* Pamudinājums ieslēgt atgādinājumus. */
+.nudge {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; margin-bottom: 12px;
+  background: var(--primary-soft); color: var(--primary-on-soft);
+  border-radius: var(--radius); text-decoration: none;
+}
+.nudge div { flex: 1; min-width: 0; }
+.nudge-title {
+  margin: 0; font-size: 14px; font-weight: 500; line-height: 20px;
+  letter-spacing: var(--ls-label);
+}
+.nudge-text {
+  margin: 2px 0 0; font-size: 12px; font-weight: 400; line-height: 16px;
+  letter-spacing: var(--ls-caption);
+}
+
+/* Brīdinājums, ka paziņojumi ir aizliegti ierīcē (Figma 107:5508). */
+.warn-card {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; margin-bottom: 8px;
+  background: var(--warn-soft); color: var(--warn); border-radius: var(--radius);
+}
+.warn-title {
+  margin: 0; font-size: 14px; font-weight: 500; line-height: 20px;
+  letter-spacing: var(--ls-label);
+}
+.warn-text {
+  margin: 2px 0 0; font-size: 12px; font-weight: 400; line-height: 16px;
+  letter-spacing: var(--ls-caption);
+}
 .row-sub {
   font-size: 12px; font-weight: 400; line-height: 16px;
   letter-spacing: var(--ls-caption); color: var(--text-2);
@@ -718,33 +777,70 @@ a { color: inherit; text-decoration: none; }
 
 .cal-payments { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: var(--ls-subtitle); margin: 0 0 8px; }
 
-/* ---------- Statistika: pusgada prognoze ---------- */
-.stats-card {
-  display: flex; flex-direction: column; align-items: stretch; gap: 20px;
-  margin-top: 6px; padding: 20px; border-radius: var(--radius); overflow: hidden; color: #fff;
+/* ---------- Statistika ----------
+   Šim ekrānam nav gradienta galvas: pārslēgs stāv tieši virs tā, ko tas maina,
+   un viss saturs ir vienā baltā kolonnā. */
+.seg {
+  display: flex; gap: 4px; margin-top: 6px; padding: 4px;
+  border-radius: 999px; background: var(--surface-2);
 }
-.fc-label { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: var(--ls-label); }
-.fc-total { font-size: 32px; font-weight: 500; line-height: 40px; margin-top: 4px; }
+.seg button {
+  flex: 1; height: 40px; border: none; background: none; border-radius: 999px;
+  font-size: 14px; font-weight: 500; letter-spacing: var(--ls-label);
+  color: var(--text-2);
+}
+.seg button.on {
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 1px 3px rgba(20, 22, 31, .12);
+}
 
-/* Stabiņi pa mēnešiem; uzsitiens pārslēdz, kuru mēnesi rāda virsraksts. */
-.forecast { display: flex; align-items: stretch; gap: 8px; height: 132px; }
-.fc-col {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px;
-  background: none; border: none; padding: 0; color: inherit;
+.stats-head { margin: 20px 0 12px; }
+.stats-label {
+  font-size: 14px; font-weight: 500; line-height: 20px;
+  letter-spacing: var(--ls-label); color: var(--text-2);
 }
-.fc-track { flex: 1; display: flex; align-items: flex-end; }
-.fc-bar {
-  width: 100%; min-height: 4px; border-radius: 6px;
-  background: rgba(255, 255, 255, .25); transition: background .15s ease;
+.stats-total { font-size: 32px; font-weight: 500; line-height: 40px; color: var(--text); }
+
+/* Paziņojumu punkts arī uz baltās joslas. */
+.icon-btn { position: relative; }
+.icon-btn .dot {
+  position: absolute; top: 9px; right: 9px; width: 10px; height: 10px;
+  border-radius: 100px; background: #f6c06f; border: 1.25px solid var(--surface);
 }
-.fc-col.is-on .fc-bar { background: #fff; }
-.fc-month {
+
+/* Viena josla, sadalīta pa kategorijām. Stāv uz baltā, nevis uz gradienta —
+   uz tumšās kartītes kategoriju krāsas (īpaši pelēkā) saplūda ar fonu. */
+.split-bar {
+  display: flex; height: 12px; border-radius: 999px; overflow: hidden;
+  background: var(--surface-2); margin-bottom: 12px;
+}
+.split-bar span { height: 100%; }
+
+/* Kategoriju saraksts ar joslu katrai. */
+.cat-row {
+  display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left;
+  padding: 14px 16px; border: none; border-bottom: 1px solid var(--line);
+  background: var(--surface); color: inherit;
+}
+.cat-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.cat-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.cat-row:last-child { border-bottom: none; }
+.cat-head { display: flex; align-items: center; gap: 10px; }
+.cat-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.cat-name {
+  flex: 1; min-width: 0; font-size: 14px; font-weight: 500; line-height: 20px;
+  letter-spacing: var(--ls-label);
+}
+.cat-amount { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: var(--ls-label); }
+.cat-share { color: var(--text-2); font-weight: 400; margin-left: 8px; }
+.cat-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.cat-bar span { display: block; height: 100%; border-radius: 999px; }
+.cat-plans {
   font-size: 12px; font-weight: 400; line-height: 16px;
-  letter-spacing: var(--ls-caption); color: rgba(255, 255, 255, .7); text-align: center;
+  letter-spacing: var(--ls-caption); color: var(--text-2);
 }
-.fc-col.is-on .fc-month { color: #fff; font-weight: 500; }
 
-/* "Kas mainās" rindas zem diagrammas. */
+/* "Kas mainās" rindas skatā pa mēnešiem. */
 .change-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .change-when {
   font-size: 12px; font-weight: 400; line-height: 16px;
@@ -752,6 +848,17 @@ a { color: inherit; text-decoration: none; }
 }
 .change-up { color: var(--danger); }
 .change-down { color: #22a06b; }
+
+/* Kategorijas loksne */
+.sheet-head h2 { display: flex; align-items: center; gap: 10px; }
+.sheet-lead {
+  margin: 0 0 12px; font-size: 14px; font-weight: 400; line-height: 20px;
+  letter-spacing: .25px; color: var(--text-2);
+}
+.sheet-note {
+  margin: 12px 0 0; font-size: 12px; font-weight: 400; line-height: 16px;
+  letter-spacing: var(--ls-caption); color: var(--text-3);
+}
 
 /* ---------- Loksne un modālais logs ---------- */
 .sheet-backdrop {

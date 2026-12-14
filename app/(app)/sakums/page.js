@@ -11,7 +11,8 @@ import SubscriptionRow from '../../../components/ui/SubscriptionRow.js';
 import LoadingState from '../../../components/states/LoadingState.js';
 import EmptyState from '../../../components/states/EmptyState.js';
 import ErrorState from '../../../components/states/ErrorState.js';
-import { chargeAmount } from '../../../lib/domain/money.js';
+import SortSheet, { SORTS, sortSubscriptions } from '../../../components/ui/SortSheet.js';
+import Bell from '../../../components/ui/Bell.js';
 
 const QUICK_ACTIONS = [
   { href: '/pievienot', icon: 'add', label: 'From list', filled: true },
@@ -22,12 +23,10 @@ const QUICK_ACTIONS = [
 export default function SakumsPage() {
   const { status, error, sorted, catalog, reload } = useStore();
   const [sortBy, setSortBy] = useState('date');
+  const [sorting, setSorting] = useState(false);
   const catalogById = Object.fromEntries(catalog.map((item) => [item.id, item]));
 
-  // Maketā saraksts ir kārtots pēc tuvākā maksājuma; poga pārslēdz uz summu.
-  const items = sortBy === 'date'
-    ? sorted
-    : [...sorted].sort((a, b) => chargeAmount(b) - chargeAmount(a));
+  const items = sortSubscriptions(sorted, sortBy);
 
   const ready = status === 'ready';
 
@@ -36,10 +35,7 @@ export default function SakumsPage() {
       <header className="hero">
         <div className="hero-bar">
           <h1 className="hero-title">My plans</h1>
-          <Link className="hero-action" href="/iestatijumi" aria-label="Notifications">
-            <Icon name="bell" />
-            <span className="dot" />
-          </Link>
+          <Bell variant="hero-action" />
         </div>
 
         {ready && (
@@ -71,8 +67,9 @@ export default function SakumsPage() {
               <button
                 type="button"
                 className="list-sort"
-                onClick={() => setSortBy(sortBy === 'date' ? 'amount' : 'date')}
-                aria-label={`Sort by ${sortBy === 'date' ? 'amount' : 'date'}`}
+                onClick={() => setSorting(true)}
+                aria-haspopup="dialog"
+                aria-label={`Sort — currently ${SORTS.find((item) => item.id === sortBy)?.hint}`}
               >
                 <Icon name="sort" size={18} />
                 Sort
@@ -94,6 +91,14 @@ export default function SakumsPage() {
           </>
         )}
       </div>
+
+      {sorting && (
+        <SortSheet
+          value={sortBy}
+          onPick={(id) => { setSortBy(id); setSorting(false); }}
+          onClose={() => setSorting(false)}
+        />
+      )}
     </>
   );
 }

@@ -10,10 +10,11 @@ import TopBar from '../../../components/ui/TopBar.js';
 import Icon from '../../../components/ui/Icon.js';
 import ImportSheet from '../../../components/ImportSheet.js';
 import ConfirmModal from '../../../components/ConfirmModal.js';
-import { loadSettings, saveSettings } from '../../../lib/settings.js';
 import { clearSession, getUser } from '../../../lib/session.js';
 import { BASE_URL } from '../../../lib/api/client.js';
-import { notificationsSupported, permissionGranted, requestPermission } from '../../../lib/notifications.js';
+import {
+  notificationsBlocked, notificationsSupported, permissionGranted, requestPermission,
+} from '../../../lib/notifications.js';
 
 const REMINDERS = [
   { value: 1, label: '1 day before' },
@@ -25,16 +26,14 @@ const REMINDERS = [
 export default function IestatijumiPage() {
   const router = useRouter();
   const params = useSearchParams();
-  const { catalog, addMany } = useStore();
-  const [settings, setSettings] = useState(loadSettings());
+  const { catalog, addMany, settings, setSettings } = useStore();
   const [importing, setImporting] = useState(params.get('imports') === '1');
   const [signingOut, setSigningOut] = useState(false);
   const [notice, setNotice] = useState('');
+  const [blocked, setBlocked] = useState(false);
 
-  useEffect(() => {
-    saveSettings(settings);
-    document.documentElement.dataset.theme = settings.theme;
-  }, [settings]);
+  // Sistēmas līmeņa aizliegumu var pamanīt tikai pārlūkā, pēc montāžas.
+  useEffect(() => { setBlocked(notificationsBlocked()); }, []);
 
   async function toggleNotifications() {
     if (settings.notificationsEnabled) {
@@ -47,6 +46,7 @@ export default function IestatijumiPage() {
     }
     const granted = permissionGranted() || await requestPermission();
     if (!granted) {
+      setBlocked(notificationsBlocked());
       setNotice('Notifications are blocked in your device settings.');
       return;
     }
@@ -71,6 +71,18 @@ export default function IestatijumiPage() {
 
         <section className="settings-section">
           <h2 className="settings-title">Notifications</h2>
+          {blocked && (
+            <div className="warn-card" role="status">
+              <Icon name="info" size={20} />
+              <div>
+                <p className="warn-title">Notifications are turned off for this site</p>
+                <p className="warn-text">
+                  SubSet can’t remind you. Allow notifications in your browser or
+                  device settings, then turn the switch on again.
+                </p>
+              </div>
+            </div>
+          )}
           <div className="info-list">
             <div className="info-row">
               <span className="row-label">

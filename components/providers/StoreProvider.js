@@ -6,11 +6,13 @@ import {
 } from '../../lib/api/subscriptions.js';
 import { fetchCatalog } from '../../lib/api/catalog.js';
 import { toApiError } from '../../lib/api/errors.js';
-import { nextPaymentISO } from '../../lib/domain/dates.js';
+import { nextPaymentISO, todayISO } from '../../lib/domain/dates.js';
+import {
+  loadNotified, loadSettings, markNotified, saveSettings,
+} from '../../lib/settings.js';
+import { clearScheduled, scheduleNotifications } from '../../lib/notifications.js';
 
 const StoreContext = createContext(null);
-
-const DEFAULT_SETTINGS = { reminderDays: 2, notificationsEnabled: false };
 
 export function StoreProvider({ children }) {
   // status: loading | error | ready  (tukšais stāvoklis = ready + items.length === 0)
@@ -18,7 +20,11 @@ export function StoreProvider({ children }) {
   const [error, setError] = useState(null);
   const [subscriptions, setSubscriptions] = useState([]);
   const [catalog, setCatalog] = useState([]);
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  // Iestatījumi dzīvo vienuviet: gan iestatījumu ekrāns, gan atgādinājumu
+  // plānotājs lasa tos no šejienes, nevis katrs savu kopiju no localStorage.
+  // Nolasa uzreiz, nevis efektā: citādi StrictMode dubultā montāža paspēj
+  // ierakstīt noklusējumus pāri saglabātajiem.
+  const [settings, setSettings] = useState(loadSettings);
   // Melnraksts no formas (S-06) uz pārskatu (S-07) un atpakaļ.
   const [draft, setDraft] = useState(null);
 
@@ -45,6 +51,24 @@ export function StoreProvider({ children }) {
     load(controller.signal);
     return () => controller.abort();
   }, [load]);
+
+  useEffect(() => {
+    saveSettings(settings);
+    document.documentElement.dataset.theme = settings.theme;
+  }, [settings]);
+
+  // Šeit atgādinājumi tiešām tiek ieplānoti: agrāk `scheduleNotifications`
+  // nesauca neviens, tāpēc iestatījumi bija, bet paziņojumi nekad nepienāca.
+  useEffect(() => {
+    if (status !== 'ready') return undefined;
+    scheduleNotifications(
+      subscriptions,
+      settings,
+      loadNotified(),
+      (key) => markNotified(key, todayISO()),
+    );
+    return clearScheduled;
+  }, [status, subscriptions, settings]);
 
   const add = useCallback(async (subscription) => {
     const created = await createSubscription(subscription);

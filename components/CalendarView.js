@@ -1,9 +1,12 @@
 'use client';
 
 // S-11: maksājumu kalendārs. Vizuālais slānis seko Figma maketam (mezgls 107:4659).
-// Zem režģa ir visa mēneša lente, nevis tikai izvēlētā diena: tā ekrāns nekad
-// nepaliek tukšs un mēnesi var pārskatīt bez klikšķināšanas pa dienām.
-import { useEffect, useRef, useState } from 'react';
+//
+// Divi stāvokļi, lai režģis un saraksts viens otram neruna pretī:
+//   bez izvēles  — saraksts rāda visu mēnesi (ekrāns nepaliek tukšs);
+//   diena izvēlēta — saraksts rāda tikai to dienu, un ir poga atgriezties.
+// Šodienas aplītis ir atsevišķa zīme un nav atkarīgs no izvēles.
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   MONTHS, WEEKDAYS_SHORT, formatDateWithWeekday, fromISO, nextPaymentISO, toISO,
@@ -12,15 +15,14 @@ import { CATEGORY_COLORS } from '../lib/domain/categories.js';
 import { chargeAmount, formatMoney, roundCents } from '../lib/domain/money.js';
 import SubscriptionRow from './ui/SubscriptionRow.js';
 import Icon from './ui/Icon.js';
+import Bell from './ui/Bell.js';
 
 const FALLBACK_DOT = '#8A8F98';
 
 export default function CalendarView({ subscriptions, catalogById = {} }) {
   const today = new Date();
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selected, setSelected] = useState(toISO(today));
-  const dayRefs = useRef({});
-  const firstRender = useRef(true);
+  const [selected, setSelected] = useState(null);
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
@@ -45,6 +47,7 @@ export default function CalendarView({ subscriptions, catalogById = {} }) {
   });
 
   const paymentDays = Object.keys(byDay).sort();
+  const selectedItems = selected ? byDay[selected] || [] : [];
 
   // Mēneša kopsumma: tas, kas šajā mēnesī tiešām tiks norakstīts.
   const monthTotal = roundCents(
@@ -56,22 +59,15 @@ export default function CalendarView({ subscriptions, catalogById = {} }) {
     return catalogById[sub.catalogId]?.color || CATEGORY_COLORS[sub.category] || FALLBACK_DOT;
   }
 
-  // Uzsitiens pa dienu aizritina lenti līdz tās dienas grupai.
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    dayRefs.current[selected]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [selected]);
+  // Otrs uzsitiens pa to pašu dienu izvēli noņem.
+  function pickDay(iso) {
+    setSelected((current) => (current === iso ? null : iso));
+  }
 
-  // Mainot mēnesi, izvēle paliek redzamajā režģī: šodiena vai mēneša pirmā diena.
+  // Mainot mēnesi, izvēle tiek noņemta — citādi saraksts rādītu citu mēnesi.
   function goToMonth(delta) {
-    const next = new Date(year, month + delta, 1);
-    setCursor(next);
-    const sameMonthAsToday = next.getFullYear() === today.getFullYear()
-      && next.getMonth() === today.getMonth();
-    setSelected(toISO(sameMonthAsToday ? today : next));
+    setCursor(new Date(year, month + delta, 1));
+    setSelected(null);
   }
 
   // Režģis pa nedēļām, sākot ar pirmdienu.
@@ -87,10 +83,7 @@ export default function CalendarView({ subscriptions, catalogById = {} }) {
       <header className="hero stretch">
         <div className="hero-bar">
           <h1 className="hero-title">Calendar</h1>
-          <Link className="hero-action" href="/iestatijumi" aria-label="Notifications">
-            <Icon name="bell" />
-            <span className="dot" />
-          </Link>
+          <Bell variant="hero-action" />
         </div>
 
         <div className="cal-stack">
@@ -134,9 +127,9 @@ export default function CalendarView({ subscriptions, catalogById = {} }) {
                       key={iso}
                       type="button"
                       className={classes.join(' ')}
-                      onClick={() => setSelected(iso)}
+                      onClick={() => pickDay(iso)}
                       aria-pressed={iso === selected}
-                      aria-label={`${MONTHS[month]} ${day}${items.length ? `, ${items.length} payment${items.length > 1 ? 's' : ''}` : ''}`}
+                      aria-label={`${MONTHS[month]} ${day}${items.length ? `, ${items.length} payment${items.length > 1 ? 's' : ''}` : ', no payments'}`}
                     >
                       <span className="cal-num">{day}</span>
                       <span className="cal-dots" aria-hidden="true">
@@ -154,8 +147,32 @@ export default function CalendarView({ subscriptions, catalogById = {} }) {
       </header>
 
       <div className="content below-hero">
-        <h2 className="cal-payments">{MONTHS[month]} payments</h2>
-        {paymentDays.length === 0 ? (
+        <div className="list-head">
+          <h2>{selected ? formatDateWithWeekday(selected) : `${MONTHS[month]} payments`}</h2>
+          {selected && (
+            <button type="button" className="list-sort" onClick={() => setSelected(null)}>
+              All of {MONTHS[month]}
+            </button>
+          )}
+        </div>
+
+        {selected ? (
+          selectedItems.length === 0 ? (
+            <div className="empty-card">
+              <span className="empty-badge"><Icon name="calendar" size={28} /></span>
+              <div className="empty-text">
+                <p className="empty-title">Nothing due on this day</p>
+                <p className="empty-sub">Days with a dot have a payment.</p>
+              </div>
+            </div>
+          ) : (
+            <div className="card-list">
+              {selectedItems.map((sub) => (
+                <SubscriptionRow key={sub.id} subscription={sub} />
+              ))}
+            </div>
+          )
+        ) : paymentDays.length === 0 ? (
           <div className="empty-card">
             <span className="empty-badge"><Icon name="calendar" size={28} /></span>
             <div className="empty-text">
@@ -169,14 +186,12 @@ export default function CalendarView({ subscriptions, catalogById = {} }) {
               const items = byDay[iso];
               const dayTotal = roundCents(items.reduce((sum, sub) => sum + chargeAmount(sub), 0));
               return (
-                <section
-                  key={iso}
-                  className={`agenda-day ${iso === selected ? 'is-selected' : ''}`.trim()}
-                  ref={(node) => { dayRefs.current[iso] = node; }}
-                >
+                <section key={iso} className="agenda-day">
                   <h3 className="agenda-date">
                     {formatDateWithWeekday(iso)}
-                    <span>{formatMoney(dayTotal)}</span>
+                    {/* Dienas kopsumma ir jēgpilna tikai tad, ja maksājumu ir vairāki —
+                        citādi tā tikai atkārto rindu zemāk. */}
+                    {items.length > 1 && <span>{formatMoney(dayTotal)}</span>}
                   </h3>
                   <div className="card-list">
                     {items.map((sub) => (

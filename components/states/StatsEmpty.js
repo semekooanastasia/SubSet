@@ -1,21 +1,20 @@
 import Link from 'next/link';
+import TopBar from '../ui/TopBar.js';
 import Icon from '../ui/Icon.js';
+import Bell from '../ui/Bell.js';
 
-// S-14 tukšais stāvoklis: bez abonementiem riņķa diagrammai nav ko rādīt.
+// S-14 tukšais stāvoklis: bez abonementiem nav ko sadalīt pa kategorijām.
 export default function StatsEmpty() {
   return (
     <>
-      <header className="hero">
-        <div className="hero-bar">
-          <h1 className="hero-title">Analytics</h1>
-          <Link className="hero-action" href="/iestatijumi" aria-label="Notifications">
-            <Icon name="bell" />
-            <span className="dot" />
-          </Link>
-        </div>
-      </header>
+      <TopBar
+        title="Analytics"
+        action={(
+          <Bell />
+        )}
+      />
 
-      <div className="content below-hero">
+      <div className="content">
         <div className="empty-card">
           <span className="empty-badge"><Icon name="pie-chart" size={28} /></span>
           <div className="empty-text">
