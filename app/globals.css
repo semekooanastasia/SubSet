@@ -4,7 +4,7 @@
   color-scheme: light;
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #efeef5;
+  --surface-2: #f1f3f4;
   --text: #16141f;
   --text-2: #5e5b6e;
   --text-3: #8b889b;
@@ -23,6 +23,9 @@
   --text-disabled: #a8a6b5;
 
   /* Varavīksnes galva: gradients un uz tā liktās stikla virsmas. */
+  /* Graudiņš krāsu virsmām. Apraksts ir vienā vietā, jo to lieto gan ieejas
+     ekrāns, gan sākuma galva, gan detaļu galva, gan "Didn't find a plan?" josla. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   --hero-from: #4b36e0;
   --hero-to: #291d7a;
   --glass-from: rgba(22, 20, 31, .8);
@@ -94,6 +97,10 @@ a { color: inherit; text-decoration: none; }
 .content { flex: 1; padding: 0 16px 120px; }
 /* Maketā saraksts sākas 24 px zem gradienta galvas (Figma 100:1849). */
 .content.below-hero { padding-top: 20px; }
+/* Saturs kolonnā: .spacer aizņem brīvo vietu un nospiež to, kas aiz tā,
+   līdz ekrāna apakšai, bet ne tuvāk par 24 px, ja saturs ir garš. */
+.content.spread { display: flex; flex-direction: column; }
+.spacer { flex: 1; min-height: 24px; }
 
 /* ---------- Virsraksts ---------- */
 .topbar { display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 4px; }
@@ -208,6 +215,14 @@ a { color: inherit; text-decoration: none; }
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   width: 100%; text-align: left;
 }
+/* Tā pati rinda, bet saraksta kartītes iekšienē: rāmis ir kartītei, nevis
+   katrai rindai, citādi sanāk kastes kastē. */
+.alert-row {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 68px; padding: 12px 16px; width: 100%; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.alert-row:last-child { border-bottom: none; }
 .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row-name {
   font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: var(--ls-label);
@@ -318,6 +333,7 @@ a { color: inherit; text-decoration: none; }
 .btn-soft { background: var(--primary-soft); color: var(--primary); }
 .btn-danger { background: var(--danger-soft); color: var(--danger); }
 .btn-ghost { background: transparent; border: 1px solid var(--line); }
+.btn-muted { background: var(--surface-2); color: var(--text); }
 .btn-block { display: block; width: 100%; text-align: center; }
 .btn:disabled { background: var(--surface-disabled); color: var(--text-disabled); cursor: not-allowed; }
 .btn-link { display: inline-block; background: none; border: none; color: var(--primary); font-weight: 600; margin-top: 12px; }
@@ -411,6 +427,52 @@ a { color: inherit; text-decoration: none; }
 /* Sadaļu virsraksti tādi paši kā citur lietotnē: 16/24, nevis versāls. */
 .settings-section { margin-top: 24px; }
 .settings-section:first-of-type { margin-top: 6px; }
+
+/* ---------- Iestatījumu rindas ----------
+   Ikona kreisajā malā, vērtība labajā (Kraken / Lightyear / Buddy paraugs).
+   Viss pārējais paliek tajā pašā baltajā kartītē, kas ir visā lietotnē. */
+
+.profile-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px; border-bottom: 1px solid var(--line);
+}
+.avatar {
+  width: 48px; height: 48px; border-radius: 100px; flex: none;
+  display: grid; place-items: center;
+  background: var(--primary-soft); color: var(--primary-on-soft);
+  font-size: 19px; font-weight: 600; letter-spacing: -.01em;
+}
+[data-theme='dark'] .avatar { color: var(--primary-on-soft); }
+.profile-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.profile-name {
+  font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -.01em;
+}
+.profile-email {
+  font-size: 13px; line-height: 18px; letter-spacing: .25px; color: var(--text-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.set-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  min-height: 60px; padding: 12px 16px;
+  border: none; border-bottom: 1px solid var(--line);
+  background: var(--surface); color: inherit;
+  font-size: 15px; line-height: 20px; letter-spacing: var(--ls-label);
+}
+.set-row:last-child { border-bottom: none; }
+.set-row:disabled { opacity: .45; }
+.row-ic {
+  width: 36px; height: 36px; border-radius: 10px; flex: none;
+  display: grid; place-items: center;
+  background: var(--surface-2); color: var(--text-2);
+}
+.set-name { flex: 1; min-width: 0; font-weight: 500; }
+.set-value {
+  font-size: 14px; letter-spacing: var(--ls-label); color: var(--text-2);
+  white-space: nowrap;
+}
+/* Pārslēga rindā teksts ar paskaidrojumu aizņem atlikušo vietu. */
+.set-row .row-label { flex: 1; font-weight: 500; }
 .settings-title {
   margin: 0 0 8px; font-size: 16px; font-weight: 500; line-height: 24px;
   letter-spacing: var(--ls-subtitle); color: var(--text);
@@ -631,10 +693,9 @@ a { color: inherit; text-decoration: none; }
 .cancel-card {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 72px; padding: 14px 16px 14px 26px;
-  background: #f1f3f4; border-radius: var(--radius); margin-top: 24px;
+  background: var(--surface-2); border-radius: var(--radius); margin-top: 24px;
   font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: var(--ls-label);
 }
-[data-theme='dark'] .cancel-card { background: var(--surface-2); }
 .cancel-card p { margin: 0; }
 .cancel-btn {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
@@ -778,28 +839,116 @@ a { color: inherit; text-decoration: none; }
 .cal-payments { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: var(--ls-subtitle); margin: 0 0 8px; }
 
 /* ---------- Statistika ----------
-   Šim ekrānam nav gradienta galvas: pārslēgs stāv tieši virs tā, ko tas maina,
-   un viss saturs ir vienā baltā kolonnā. */
-.seg {
-  display: flex; gap: 4px; margin-top: 6px; padding: 4px;
-  border-radius: 999px; background: var(--surface-2);
-}
-.seg button {
-  flex: 1; height: 40px; border: none; background: none; border-radius: 999px;
-  font-size: 14px; font-weight: 500; letter-spacing: var(--ls-label);
-  color: var(--text-2);
-}
-.seg button.on {
-  background: var(--surface); color: var(--text);
-  box-shadow: 0 1px 3px rgba(20, 22, 31, .12);
-}
+   Nav ne gradienta galvas, ne ciļņu: divi bloki cits zem cita, katrs savā
+   kartītē, un katrs skaitlis parādās vienu reizi. */
 
-.stats-head { margin: 20px 0 12px; }
+.stats-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 0; margin-bottom: 16px;
+  overflow: hidden;
+}
+.stats-card:first-child { margin-top: 6px; }
+.stats-head { padding: 18px 16px 0; }
 .stats-label {
   font-size: 14px; font-weight: 500; line-height: 20px;
   letter-spacing: var(--ls-label); color: var(--text-2);
 }
-.stats-total { font-size: 32px; font-weight: 500; line-height: 40px; color: var(--text); }
+.stats-total {
+  font-size: 34px; font-weight: 600; line-height: 42px;
+  letter-spacing: -.01em; margin-top: 2px;
+}
+.stats-sub {
+  font-size: 13px; font-weight: 400; line-height: 18px;
+  letter-spacing: .25px; color: var(--text-3); margin-top: 4px;
+}
+
+/* Kategorijas kā saraksts: ikona kategorijas krāsā, nosaukums, plānu skaits,
+   summa labajā malā. Tāpat kā izdevumu ekrānos YNAB, GoPay un Lloyds. */
+.cat-list { margin-top: 14px; }
+.cat-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 10px 16px; border: none; background: none; color: inherit;
+}
+.cat-row + .cat-row { border-top: 1px solid var(--line); }
+.cat-row:last-child { padding-bottom: 14px; }
+.cat-ic {
+  width: 40px; height: 40px; border-radius: 12px; flex: none;
+  display: grid; place-items: center;
+}
+.cat-ic.sm { width: 32px; height: 32px; border-radius: 10px; }
+/* Kategorijas ekrāna galva: ikona lielāka un līdzās summai. */
+.cat-ic.lg { width: 52px; height: 52px; border-radius: 16px; }
+/* Galva: summa kreisā malā, ikona labā. Tad svītra un divi parakstīti
+   lauciņi. Agrāk daļa un gada summa stāvēja vienā garā rindā zem ikonas,
+   un nebija redzams, kurš skaitlis ko nozīmē. */
+.cat-hero {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 14px; padding: 18px 16px 16px;
+}
+.cat-facts { display: flex; margin: 0; border-top: 1px solid var(--line); }
+.cat-facts > div { flex: 1; min-width: 0; padding: 12px 16px 14px; }
+.cat-facts > div + div { border-left: 1px solid var(--line); }
+.cat-facts dt {
+  font-size: 12px; font-weight: 400; line-height: 16px;
+  letter-spacing: var(--ls-caption); color: var(--text-3);
+}
+.cat-facts dd {
+  margin: 2px 0 0; font-size: 17px; font-weight: 600; line-height: 24px;
+  letter-spacing: -.01em;
+}
+.cat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cat-name {
+  font-size: 15px; font-weight: 500; line-height: 20px;
+  letter-spacing: var(--ls-label);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cat-plans {
+  font-size: 13px; line-height: 18px; letter-spacing: .25px; color: var(--text-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cat-more { color: var(--text-3); }
+.cat-amount {
+  font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
+/* Kolonnu diagramma pa mēnešiem. Vērtība pie ass kreisajā malā stāv pretī
+   punktētajai līnijai, kas iet pa augstākās kolonnas galu. */
+.columns { position: relative; margin: 24px 16px 18px; padding-left: 54px; }
+.columns-axis {
+  position: absolute; left: 0; top: 0; transform: translateY(-50%);
+  font-size: 12px; line-height: 16px; letter-spacing: var(--ls-caption);
+  color: var(--text-3);
+}
+/* Līnija pa maksimumu — tā paskaidro, ko nozīmē kolonnu augstums. */
+.columns::before {
+  content: ''; position: absolute; left: 54px; right: 0; top: 0;
+  border-top: 1px dashed var(--line);
+}
+.columns-plot {
+  display: flex; align-items: flex-end; gap: 10px; height: 132px;
+  border-bottom: 1px solid var(--line);
+}
+.column { flex: 1; display: flex; align-items: flex-end; height: 100%; }
+/* Kolonna kā saite: viss 132 px augstais stabiņš ir pieskaršanās lauks, ne
+   tikai krāsotā daļa, citādi zemu kolonnu trāpīt nevar. */
+a.column:active .column-bar { opacity: .6; }
+.column-bar {
+  display: block; width: 100%; border-radius: 8px 8px 0 0;
+  background: var(--primary); min-height: 4px;
+}
+.column-bar.is-muted { background: var(--primary); opacity: .3; }
+.columns-labels { display: flex; gap: 10px; margin-top: 8px; }
+/* Norāde, ka kolonnas var uzsist: bez tās saite nav redzama. */
+.columns-hint {
+  margin: 0; padding: 0 16px 16px; text-align: center;
+  font-size: 12px; line-height: 16px; letter-spacing: var(--ls-caption);
+  color: var(--text-3);
+}
+.columns-labels span {
+  flex: 1; text-align: center; font-size: 12px; line-height: 16px;
+  letter-spacing: var(--ls-caption); color: var(--text-3);
+}
 
 /* Paziņojumu punkts arī uz baltās joslas. */
 .icon-btn { position: relative; }
@@ -808,46 +957,10 @@ a { color: inherit; text-decoration: none; }
   border-radius: 100px; background: #f6c06f; border: 1.25px solid var(--surface);
 }
 
-/* Viena josla, sadalīta pa kategorijām. Stāv uz baltā, nevis uz gradienta —
-   uz tumšās kartītes kategoriju krāsas (īpaši pelēkā) saplūda ar fonu. */
-.split-bar {
-  display: flex; height: 12px; border-radius: 999px; overflow: hidden;
-  background: var(--surface-2); margin-bottom: 12px;
-}
-.split-bar span { height: 100%; }
-
-/* Kategoriju saraksts ar joslu katrai. */
-.cat-row {
-  display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left;
-  padding: 14px 16px; border: none; border-bottom: 1px solid var(--line);
-  background: var(--surface); color: inherit;
-}
-.cat-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
-.cat-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
-.cat-row:last-child { border-bottom: none; }
-.cat-head { display: flex; align-items: center; gap: 10px; }
-.cat-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.cat-name {
-  flex: 1; min-width: 0; font-size: 14px; font-weight: 500; line-height: 20px;
-  letter-spacing: var(--ls-label);
-}
-.cat-amount { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: var(--ls-label); }
-.cat-share { color: var(--text-2); font-weight: 400; margin-left: 8px; }
-.cat-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.cat-bar span { display: block; height: 100%; border-radius: 999px; }
-.cat-plans {
-  font-size: 12px; font-weight: 400; line-height: 16px;
-  letter-spacing: var(--ls-caption); color: var(--text-2);
-}
-
-/* "Kas mainās" rindas skatā pa mēnešiem. */
-.change-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.change-when {
-  font-size: 12px; font-weight: 400; line-height: 16px;
-  letter-spacing: var(--ls-caption); color: var(--text-2);
-}
-.change-up { color: var(--danger); }
-.change-down { color: #22a06b; }
+/* Staršējums pret iepriekšējo mēnesi (S-14B). Vairāk nekā bija — sarkans,
+   mazāk — zaļš; zīme teksta ir arī pati par sevi, krāsa ir tikai palīgs. */
+.delta-up { color: var(--danger); }
+.delta-down { color: #22a06b; }
 
 /* Kategorijas loksne */
 .sheet-head h2 { display: flex; align-items: center; gap: 10px; }
@@ -873,21 +986,57 @@ a { color: inherit; text-decoration: none; }
 .grabber { width: 38px; height: 4px; border-radius: 4px; background: var(--line); margin: 8px auto 14px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .sheet-head h2 { font-size: 18px; margin: 0; }
+/* Faila izvēle importa ekrānā. Punktēta mala ir pieņemta zīme, ka šeit
+   kaut kas jāievieto; nosaukums un paskaidrojums ir divas rādas, lai zem
+   plusa nestāvētu viens garš teikums divos līmeņos. */
 .file-drop {
-  border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 24px;
-  text-align: center; background: var(--surface); color: var(--text-2); font-size: 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border: 1.5px dashed var(--line); border-radius: var(--radius);
+  padding: 26px 20px; text-align: center; background: var(--surface);
 }
-.file-drop-icon { display: grid; place-items: center; margin-bottom: 8px; color: var(--primary); }
+.file-drop-icon {
+  display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px;
+  border-radius: 100px; background: var(--primary-soft); color: var(--primary-on-soft);
+}
+.file-drop-title {
+  font-size: 15px; font-weight: 600; line-height: 20px; letter-spacing: var(--ls-label);
+}
+.file-drop-hint {
+  font-size: 13px; line-height: 18px; letter-spacing: .25px; color: var(--text-2);
+}
+
+/* Ievadteksts zem virsraksta un numurēti soļi: importa ekrānā ir vieta
+   pateikt, kas notiks, pirms lietotājs dod savā izrakstā ieskatīties. */
+.lead {
+  margin: 2px 0 16px; font-size: 15px; line-height: 22px;
+  letter-spacing: var(--ls-label); color: var(--text-2);
+}
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.steps li {
+  display: flex; align-items: flex-start; gap: 12px;
+  font-size: 14px; line-height: 20px; letter-spacing: var(--ls-label); color: var(--text-2);
+}
+.step-no {
+  flex: none; width: 24px; height: 24px; border-radius: 100px;
+  display: grid; place-items: center; background: var(--surface-2);
+  color: var(--text-2); font-size: 12px; font-weight: 600;
+}
+
+/* Faila lauks zem .file-drop: palīgtehnoloģijām pieejams, ar acīm neredzams. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 .list { display: flex; flex-direction: column; gap: 8px; }
 .card {
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px;
 }
-.card-body { flex: 1; min-width: 0; }
+.card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .card-name { font-size: 14px; font-weight: 600; }
 .card-meta { font-size: 12px; color: var(--text-2); margin-top: 2px; }
 .card-right { text-align: right; }
-.card-amount { font-size: 14px; font-weight: 600; }
+.card-amount { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
 .sheet-actions .btn { flex: 1; }
 .check {
@@ -909,44 +1058,366 @@ a { color: inherit; text-decoration: none; }
 .modal-actions { display: flex; gap: 10px; }
 .modal-actions .btn { flex: 1; }
 
-/* ---------- Ieeja (S-01) ---------- */
-.auth {
-  background: #0a0a14;
-  color: #fff;
-  min-height: 100dvh;
-  justify-content: space-between;
-}
-.auth-hero {
-  position: relative; padding: 20px 20px 10px;
-  background:
-    radial-gradient(90% 70% at 50% 0%, rgba(96, 60, 240, .65), transparent 70%),
-    radial-gradient(40% 30% at 72% 32%, rgba(255, 176, 60, .45), transparent 70%);
-}
-.brand { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
-.brand-dot {
-  width: 20px; height: 20px; border-radius: 50%;
-  border: 3px solid #ff9f0a; border-right-color: transparent; transform: rotate(-30deg);
-}
-.orbit { position: relative; height: 270px; margin: 18px 0 8px; }
-.orbit::before {
-  content: ''; position: absolute; inset: 18px 28px; border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .14);
-}
-.orbit-item {
-  position: absolute; display: grid; transform: translate(-50%, -50%);
-  border-radius: 12px; box-shadow: 0 8px 20px rgba(0, 0, 0, .45);
-}
-.orbit-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-.orbit-amount { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
-.orbit-caption { font-size: 12px; color: rgba(255, 255, 255, .6); margin-top: 2px; }
+/* ---------- Sveiciena ekrāns (S-01) ---------- */
+/* Krāsa iet pa visu augstumu, bet neizblāvē baltā: tas pats dziļais tonis, kas
+   uz sākuma ekrāna, tāpēc ieeja un lietotne ir viens un tas pats zīmols. */
+.welcome {
+  position: relative;
+  min-height: 100dvh; color: #fff;
+  /* Krāsa aiziet uz lapas fonu ekrāna apakšā.
 
-.auth-form { padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); }
-.auth-form h1 { font-size: 27px; letter-spacing: -.03em; margin: 0 0 8px; }
-.auth-lead { color: rgba(255, 255, 255, .6); font-size: 14px; margin: 0 0 20px; line-height: 1.45; }
-.auth .label { color: rgba(255, 255, 255, .6); }
-.auth .input {
-  background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .18); color: #fff;
+     Divas lietas, kas te būtiski mainās pret vienkāršu gradientu:
+
+     1. "in oklab". sRGB starp tumši ziliem un baltu iet caur pelēku, un
+        pāreja izskatās netīra — tieši to var redzēt zem pogas. Oklab tur
+        krāsas piesātinājumu, un lavanda paliek lavanda līdz pašām beigām.
+     2. Apakšējā pusē pieturas rēķinātas no --hero-from (spilgtā toņa), nevis
+        no --hero-to (tumši zīlā). Tumši zīls, atšķaidīts ar baltu, dod
+        dūmakainu pelēkumu neatkarīgi no telpas.
+
+     3. Pieturām nav vienādu atstarp ju: tuvojoties gaišajam galam, tās nāk
+        biežāk, un baltā daļa katrā soļī aug vispirms ātrāk, tad atkal lēnāk
+        (6, 9, 14, 16, 17, 15, 11, 7, 5 procenti) — S veida līkne. Ar dažām pieturām
+        katrā no tām mainās līknes slīpums, un to acs redz kā malu — tieši to,
+        kas te bija zem pogas. Visa gaišā pāreja tagad stiepjas no 58% līdz
+        apakšai, nevis no 70% līdz 88%.
+
+     Beigu pietura ir --surface, nevis balts, tāpēc tumšajā tēmā gradients
+     beidzas tumsā, nevis baltā plāksnē. */
+  background: linear-gradient(
+    178deg in oklab,
+    var(--hero-from) 0%,
+    var(--hero-to) 20%,
+    color-mix(in oklab, var(--hero-to) 80%, var(--hero-from)) 35%,
+    color-mix(in oklab, var(--hero-to) 45%, var(--hero-from)) 46%,
+    color-mix(in oklab, var(--hero-from) 94%, var(--surface)) 55%,
+    color-mix(in oklab, var(--hero-from) 85%, var(--surface)) 62%,
+    color-mix(in oklab, var(--hero-from) 71%, var(--surface)) 68%,
+    color-mix(in oklab, var(--hero-from) 55%, var(--surface)) 74%,
+    color-mix(in oklab, var(--hero-from) 38%, var(--surface)) 79%,
+    color-mix(in oklab, var(--hero-from) 23%, var(--surface)) 84%,
+    color-mix(in oklab, var(--hero-from) 12%, var(--surface)) 88%,
+    color-mix(in oklab, var(--hero-from) 5%, var(--surface)) 91%,
+    var(--surface) 95%
+  );
 }
-.auth .input::placeholder { color: rgba(255, 255, 255, .35); }
-.auth .btn-primary { margin-top: 16px; background: #5b3ff0; }
-.auth-terms { font-size: 11.5px; color: rgba(255, 255, 255, .45); text-align: center; margin: 14px 0 0; line-height: 1.5; }
+
+/* Loki un drumslas. Apgriež tos šī kaste, nevis pats ekrāns: ja apgriež ekrāns,
+   pārlūks drīkst to aizritināt, lai parādītu fokusēto lauku, un tad ekrāna augša
+   pazūd bez iespējas to atgriezt. */
+.welcome-decor {
+  position: absolute; inset: 0; z-index: 0;
+  overflow: hidden; pointer-events: none;
+}
+
+/* Smalks graudiņš pāri visam: gluds gradients lielā laukumā rāda joslas
+   (banding), un graudiņš tās salauž. Zem satura, tāpēc teksts paliek ass. */
+.welcome::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 0;
+  background-image: var(--grain);
+  opacity: .17;
+  pointer-events: none;
+}
+
+/* Vienīgais rotājums: zīmola loka ģeometrija, uzpūsta līdz pārij ekrāna platumam
+   un izlaista pāri augšējai un labajai malai. Nav ne attēla, ne ikonu — tikai
+   viena līnija, kas ekrānam dod formu. Sākuma ekrāna fona attēls (hero-bg.png) te
+   neder: tur to apsedz stikla kartīte, bet šeit plankumi paliek vaļā un izskatās
+   pēc izsmērēta traipa. */
+.welcome-arc {
+  /* Izmērs iet pēc tā, kura mala ir lielāka, un novietojums ir daļa no paša
+     izmēra, nevis no ekrāna platuma. Ar tīru vw garā ekrānā viss loks aizstāvas
+     augšā aiz malas, un augšējā pusē paliek plika krāsa. Tā loka šķērsojums
+     paliek vienā un tajā pašā ekrāna vietā jebkurā izmērā. */
+  --arc: max(140vw, 78vh);
+  position: absolute;
+  /* Loks beidzas virs satura, ne caur to: pārvilkts pāri laukam, tā mala
+     izskatās pēc svītras uz ievades rūts. */
+  top: calc(var(--arc) * -.64);
+  right: calc(var(--arc) * -.3);
+  width: var(--arc); height: var(--arc);
+  border: calc(var(--arc) * .115) solid rgba(255, 255, 255, .16);
+  border-right-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+  pointer-events: none;
+  /* Josla izgaist uz to pusi, kur tā iziet no ekrāna. Bez tā tas ir pelēks
+     svītrs ar aso galu — ar to tas lasās kā gaisma, kas slīd pāri. */
+  -webkit-mask-image: linear-gradient(200deg, #000 8%, rgba(0, 0, 0, .35) 62%, transparent 92%);
+          mask-image: linear-gradient(200deg, #000 8%, rgba(0, 0, 0, .35) 62%, transparent 92%);
+}
+
+/* Plāna otrā līnija iekšpusē: viena resna josla ir plakana, divas dažāda
+   biezuma līnijas dod rītmu, un to jau var saukt par zīmējumu. */
+.welcome-arc::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--arc) * .055);
+  border: 1.5px solid rgba(255, 255, 255, .26);
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+/* Otrs loks pretējā stūrī. Te tiek pārrakstīta tikai vieta un pagriešana —
+   izmērs, biezums, caurspīdīgums un maska nāk no tās pašas .welcome-arc, tāpēc
+   abi loki ir viens un tas pats zīmējums, tikai no pretējās malas. Maska arī
+   pagriežas līdzi transformācijai, tāpēc izgaišana sanāk spogulīga. */
+.welcome-arc.is-low {
+  top: auto; right: auto;
+  bottom: calc(var(--arc) * -.64);
+  left: calc(var(--arc) * -.3);
+  transform: rotate(156deg);
+  /* Vienīgā atšķirība no augšējā: krāsa. Augšā fons ir tumšs, tāpēc loks ir
+     balts; apakšā fons aiziet gaišs, un balts loks uz tā vienkārši pazūd. Tāpēc
+     te tā pati līnija ir zīmola toņī — zīmējums ir viens un tas pats. */
+  border-color: color-mix(in srgb, var(--hero-from) 38%, transparent);
+  border-right-color: transparent;
+}
+.welcome-arc.is-low::after {
+  border-color: color-mix(in srgb, var(--hero-from) 52%, transparent);
+  border-right-color: transparent;
+}
+
+.welcome-form {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  min-height: 100dvh; padding: 24px 20px 28px;
+}
+
+/* Zīmols stāv augšā pa kreisi, kā pārējos ieejas ekrānos, nevis liels pa vidu. */
+/* Lielāks nekā pārējā lietotnē: te zīmols ir vienīgais, kas stāv ekrāna augšā,
+   un 17 px tajā tukšumā izskatījās pēc pazaudētas rindiņas. Aplītim izmērs aug
+   līdzi, citādi tas paliktu kā punktiņš blakus burtiem. */
+.welcome-lockup {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 22px; font-weight: 600; letter-spacing: -.02em;
+}
+.welcome-lockup .brand-dot { width: 19px; height: 19px; border-width: 3px; }
+.welcome-lockup .brand-dot { border-color: #fff; border-right-color: transparent; }
+
+/* Mazas gaismas drumslas gar malām. Katra ir divas šauras elipses krūstī —
+   tā iegūst četru staru spīdumu, nevis apaļu punktu. Tās ir mazas un retas ar
+   nolūku: vairāk par šo jau ir spīguļi, nevis ekrāna gaiss. */
+.spark {
+  position: absolute;
+  width: var(--s); height: var(--s);
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(ellipse 50% 7% at 50% 50%, #fff, transparent 70%),
+    radial-gradient(ellipse 7% 50% at 50% 50%, #fff, transparent 70%);
+  opacity: var(--o);
+  pointer-events: none;
+}
+
+/* Saturs pa vidu starp zīmolu augšā un sīko tekstu apakšā, bet mazliet augšup:
+   baltā poga grib krāsainu pamatu zem sevis, un gradienta baltā daļa sākas
+   augstāk. Ar padding apakšā centrēšana notiek zemākā kastē, tāpēc saturs
+   pārbīdās uz augšu par pusi no tās.
+   "safe" centrē tikai tad, ja saturs ietilpst. Garai formai (reģistrācija)
+   īsā ekrānā centrēšana izstumtu augšu aiz malas, un to vairs nevarētu
+   aizritināt atpakaļ; ar "safe" tā vietā saturs sākas no augšas, un lapa
+   ritinās kā parasti. */
+.welcome-body {
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: safe center;
+  padding-bottom: 10vh;
+}
+
+.welcome-title {
+  margin: 0 0 10px; font-size: 32px; font-weight: 600; line-height: 38px;
+  letter-spacing: -.03em;
+}
+.welcome-lead {
+  margin: 0 0 46px; font-size: 15px; line-height: 22px;
+  letter-spacing: var(--ls-label); color: rgba(255, 255, 255, .72);
+}
+
+.welcome-label {
+  display: block; margin: 0 0 8px;
+  font-size: 13px; font-weight: 600; letter-spacing: var(--ls-label);
+  color: rgba(255, 255, 255, .72);
+}
+/* Lauks ir caurspīdīgs stikls, nevis balta kāstīte: balta virsma šajā ekrānā ir
+   tikai viena — poga, un tā acs to atrod bez papildu akcenta. */
+.welcome-input {
+  width: 100%; padding: 15px 16px;
+  border: 1px solid rgba(255, 255, 255, .26);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .12);
+  color: #fff; font: inherit; font-size: 16px;
+}
+.welcome-input::placeholder { color: rgba(255, 255, 255, .5); }
+.welcome-input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, .6);
+  background: rgba(255, 255, 255, .18);
+}
+.welcome-error {
+  margin: 10px 0 0; font-size: 13px; line-height: 18px;
+  letter-spacing: var(--ls-caption); color: #ffd9d4;
+}
+
+.welcome-submit {
+  margin-top: 20px;
+  /* --hero-from, nevis --primary: tumšajā tēmā --primary kļūst gaišs un uz
+     baltās pogas izblāvē. Gradienta tonis ir viens un tas pats abās tēmās. */
+  background: #fff; color: var(--hero-from); font-weight: 600;
+}
+/* Nedzīvai pogai savs apraksts, nevis kopējais .btn:disabled: tas ņem lapas
+   pelēko toni, kas tumšajā tēmā ir gandrīz melns, un uz gradienta poga kļuva
+   par tumšu plankumu. Te tā paliek balta, tikai caurspīdīga. */
+.welcome-submit:disabled {
+  background: rgba(255, 255, 255, .5);
+  color: color-mix(in srgb, var(--hero-from) 80%, #fff);
+}
+
+.welcome-terms {
+  margin: 18px 0 0;
+  font-size: 12px; line-height: 17px; letter-spacing: var(--ls-caption);
+  /* Ekrāna apakša ir gaiša, tāpēc šis teksts ir tumšs, nevis balts. */
+  color: var(--text-2);
+}
+/* Agrāk šie vārdi bija pasvītroti ar --line, un uz tā fona svītra pazuda —
+   neviens nesaprata, ka tur var uzspiest. Tagad tie ir zīmola krāsā ar savu
+   pasvītrojumu, kā saites visur citur. */
+.welcome-terms u {
+  color: var(--primary); font-weight: 500;
+  text-decoration-color: currentColor;
+  text-underline-offset: 2px;
+}
+
+
+/* E-pasts otrajā solī: zem virsraksta, lai redz, par kuru kontu ir runa.
+   Garu adresi apgriež, nevis laiž ārā no ekrāna. */
+.welcome-email {
+  margin-bottom: 40px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Otrā, klusākā darbība zem pogas: "Forgot password?", "Back to sign in". */
+.welcome-alt {
+  display: block; width: 100%; margin-top: 14px;
+  text-align: center; color: #fff; font-weight: 500;
+}
+
+/* Demonstrācijas piezīme uz "saite nosūtīta" ekrāna. */
+.welcome-note {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 0; padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 12px; background: rgba(255, 255, 255, .1);
+  font-size: 12px; line-height: 16px; letter-spacing: var(--ls-caption);
+  color: rgba(255, 255, 255, .8);
+}
+.welcome-note svg { flex: none; }
+.welcome-note a { color: #fff; font-weight: 600; }
+
+/* Vadīklas uz gradienta. Marķējums paliek tāds pats kā pārējā lietotnē — te
+   mainās tikai krāsas, jo zem tām vairs nav baltas lapas. Caurspīdīgs baltums,
+   nevis gatavs tonis: tad lauks der visā gradienta garumā, no tumšās augšas
+   līdz gaišajai apakšai, un tumšajā tēmā arī. */
+.welcome .topbar { margin-left: -4px; }
+.welcome .icon-btn { color: #fff; }
+.welcome .label { color: rgba(255, 255, 255, .72); }
+.welcome .input {
+  border-color: rgba(255, 255, 255, .26);
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+}
+.welcome .input::placeholder { color: rgba(255, 255, 255, .5); }
+.welcome .input:focus {
+  border-color: rgba(255, 255, 255, .6);
+  background: rgba(255, 255, 255, .18);
+}
+.welcome .input.invalid { border-color: #ffb4a8; }
+.welcome .input-action { color: #fff; }
+.welcome .error { color: #ffd9d4; }
+.welcome .req-lead { color: rgba(255, 255, 255, .62); }
+.welcome .req-list li { color: rgba(255, 255, 255, .72); }
+/* Izpildītā prasība ir balta, nevis zaļa: uz violetā zaļais top netīrs, un
+   ķeksītis pats jau pasaka, ka prasība ir izpildīta. */
+.welcome .req-list li.is-ok { color: #fff; }
+.welcome .req-ring { border-color: rgba(255, 255, 255, .4); }
+.welcome .btn-link { color: #fff; }
+
+/* Tas pats graudiņš uz pārējām lielajām krāsu virsmām: sākuma galvas, detaļu
+   galvas un reklāmas joslas. z-index: -1 liek to virs virsmas fona, bet zem
+   satura, tāpēc teksts un ikonas paliek asas; isolation tur negatīvo slāni šīs
+   kastes iekšpusē, lai tas neaizslīd zem vecāka fona. */
+.hero, .promo, .detail-hero { isolation: isolate; }
+.hero::after,
+.promo::after,
+.detail-hero::after {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  background-image: var(--grain);
+  opacity: .17;
+  pointer-events: none;
+}
+
+/* ---------- Ieeja (S-01) ---------- */
+/* Ekrānam nav galvas joslas. Jebkas liels augšā — gradients, ikonas, attēls —
+   sacenšas ar formu, un šī ekrāna darbs ir tieši forma. Tāpēc: mazs zīmols,
+   liels virsraksts, lauks un poga tieši zem tā — viss uzdevums vienā blokā.
+   Raksturu dod burti un atstarpes, nevis rotājums. */
+/* Zīmols ir atsauce, nevis virsraksts: vājs un mazs, lai neko nenozāg. */
+.brand {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 44px;
+  font-size: 17px; font-weight: 600; letter-spacing: -.01em;
+}
+.brand-dot {
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 2.5px solid #ff9f0a; border-right-color: transparent;
+  transform: rotate(-30deg); flex: none;
+}
+
+/* ---------- Paroles maiņa ---------- */
+
+/* Tas pats forma izkārtojums kā ieejā, bet bez ieejas virsraksta atstarpēm. */
+.auth-form.plain { padding: 6px 0 24px; }
+
+/* "Rādīt" / "Hide" laukā. */
+.input-action {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; padding: 4px;
+  font-size: 14px; font-weight: 500; letter-spacing: var(--ls-label);
+  color: var(--primary);
+}
+.input-suffix .input:has(+ .input-action) { padding-right: 68px; }
+
+/* Prasību saraksts (S-02R): izpildītais kļūst zaļš. */
+.req-lead {
+  margin: 8px 0 10px; font-size: 12px; font-weight: 400; line-height: 16px;
+  letter-spacing: var(--ls-caption); color: var(--text-2);
+}
+.req-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.req-list li {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; line-height: 18px; letter-spacing: .25px; color: var(--text-2);
+}
+.req-list li.is-ok { color: #1a7f4b; }
+[data-theme='dark'] .req-list li.is-ok { color: #4ad08a; }
+.req-ring {
+  width: 18px; height: 18px; border-radius: 100px;
+  border: 1.5px solid var(--line); flex: none;
+}
+
+/* Rezultāts pēc saglabāšanas. */
+.done-card {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 6px; padding: 40px 16px 32px;
+}
+.done-card h2 {
+  margin: 10px 0 0; font-size: 20px; font-weight: 600; line-height: 28px;
+  letter-spacing: -.01em;
+}
+.done-card p {
+  margin: 0; font-size: 14px; line-height: 20px; letter-spacing: .25px;
+  color: var(--text-2);
+}
+.done-mark { color: #1a7f4b; }
+[data-theme='dark'] .done-mark { color: #4ad08a; }
+
+.btn-link.inline { margin-top: 0; font-size: 14px; }
+.label.spaced { margin-top: 18px; }

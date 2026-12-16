@@ -1,17 +1,21 @@
 'use client';
 
 // S-12: iestatījumi un paziņojumi.
-// Bankas izraksta imports šeit vairs nav rindas — to atver ātrā darbība
-// "Bank import" sākuma ekrānā (/iestatijumi?imports=1).
+// Izkārtojums pēc nozares parauga (Kraken, Lightyear, Buddy): augšā profils
+// kā viens bloks, tad īsas sadaļas, katrā rindā ikona kreisajā malā, bet
+// izvēles vērtība — labajā. Atgādinājuma laiks atveras loksnē, nevis stāv
+// ekrānā kā četras rindas.
+// Bankas izraksta imports šeit vairs nav: tam ir savs ekrāns /imports,
+// ko atver ātrā darbība "Bank import" sākuma ekrānā.
 import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useStore } from '../../../components/providers/StoreProvider.js';
 import TopBar from '../../../components/ui/TopBar.js';
 import Icon from '../../../components/ui/Icon.js';
-import ImportSheet from '../../../components/ImportSheet.js';
 import ConfirmModal from '../../../components/ConfirmModal.js';
+import ReminderSheet from '../../../components/ui/ReminderSheet.js';
 import { clearSession, getUser } from '../../../lib/session.js';
-import { BASE_URL } from '../../../lib/api/client.js';
 import {
   notificationsBlocked, notificationsSupported, permissionGranted, requestPermission,
 } from '../../../lib/notifications.js';
@@ -25,15 +29,18 @@ const REMINDERS = [
 
 export default function IestatijumiPage() {
   const router = useRouter();
-  const params = useSearchParams();
-  const { catalog, addMany, settings, setSettings } = useStore();
-  const [importing, setImporting] = useState(params.get('imports') === '1');
+  const { settings, setSettings } = useStore();
   const [signingOut, setSigningOut] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
   const [blocked, setBlocked] = useState(false);
+  const [user, setUser] = useState(null);
 
-  // Sistēmas līmeņa aizliegumu var pamanīt tikai pārlūkā, pēc montāžas.
-  useEffect(() => { setBlocked(notificationsBlocked()); }, []);
+  // Sistēmas līmeņa aizliegumu un profilu var nolasīt tikai pārlūkā.
+  useEffect(() => {
+    setBlocked(notificationsBlocked());
+    setUser(getUser());
+  }, []);
 
   async function toggleNotifications() {
     if (settings.notificationsEnabled) {
@@ -54,111 +61,102 @@ export default function IestatijumiPage() {
     setSettings({ ...settings, notificationsEnabled: true });
   }
 
-  const user = getUser();
+  const reminder = REMINDERS.find((item) => item.value === settings.reminderDays) || REMINDERS[1];
+  const initial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
 
   return (
     <>
       <TopBar title="Settings" />
 
-      <div className="content">
-        <section className="settings-section">
-          <h2 className="settings-title">Profile</h2>
-          <div className="info-list">
-            <div className="info-row"><span>Name</span><span>{user?.name || '—'}</span></div>
-            <div className="info-row"><span>Email</span><span>{user?.email || '—'}</span></div>
+      <div className="content spread">
+        <div className="info-list">
+          <div className="profile-row">
+            <span className="avatar" aria-hidden="true">{initial}</span>
+            <span className="profile-text">
+              <span className="profile-name">{user?.name || '—'}</span>
+              <span className="profile-email">{user?.email || '—'}</span>
+            </span>
           </div>
-        </section>
+          <Link className="set-row" href="/iestatijumi/parole">
+            <span className="row-ic"><Icon name="lock" size={20} /></span>
+            <span className="set-name">{user?.hasPassword ? 'Change password' : 'Set password'}</span>
+            <Icon name="chevron-right" size={20} className="muted" />
+          </Link>
+        </div>
 
-        <section className="settings-section">
-          <h2 className="settings-title">Notifications</h2>
-          {blocked && (
-            <div className="warn-card" role="status">
-              <Icon name="info" size={20} />
-              <div>
-                <p className="warn-title">Notifications are turned off for this site</p>
-                <p className="warn-text">
-                  SubSet can’t remind you. Allow notifications in your browser or
-                  device settings, then turn the switch on again.
-                </p>
-              </div>
-            </div>
-          )}
-          <div className="info-list">
-            <div className="info-row">
-              <span className="row-label">
-                Payment reminders
-                <span className="row-sub">Local notifications — they work without internet.</span>
-              </span>
-              <button
-                type="button"
-                className={`switch ${settings.notificationsEnabled ? 'on' : ''}`}
-                onClick={toggleNotifications}
-                role="switch"
-                aria-checked={settings.notificationsEnabled}
-                aria-label="Payment reminders"
-              />
-            </div>
-            {REMINDERS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                className={`radio-row ${settings.reminderDays === item.value ? 'on' : ''}`.trim()}
-                onClick={() => setSettings({ ...settings, reminderDays: item.value })}
-                disabled={!settings.notificationsEnabled}
-                aria-pressed={settings.reminderDays === item.value}
-              >
-                <span className="radio-mark" aria-hidden="true" />
-                {item.label}{item.hint ? ` (${item.hint})` : ''}
-              </button>
-            ))}
-          </div>
-          {notice && <p className="error">{notice}</p>}
-        </section>
-
-        <section className="settings-section">
-          <h2 className="settings-title">Appearance</h2>
-          <div className="info-list">
-            <div className="info-row">
-              <span>Dark mode</span>
-              <button
-                type="button"
-                className={`switch ${settings.theme === 'dark' ? 'on' : ''}`}
-                onClick={() => setSettings({ ...settings, theme: settings.theme === 'dark' ? 'light' : 'dark' })}
-                role="switch"
-                aria-checked={settings.theme === 'dark'}
-                aria-label="Dark mode"
-              />
+        <h2 className="section-title">Notifications</h2>
+        {blocked && (
+          <div className="warn-card" role="status">
+            <Icon name="info" size={20} />
+            <div>
+              <p className="warn-title">Notifications are turned off for this site</p>
+              <p className="warn-text">
+                Allow them in your browser or device settings, then turn the switch on again.
+              </p>
             </div>
           </div>
-        </section>
-
-        <section className="settings-section">
-          <h2 className="settings-title">Account</h2>
-          <div className="info-list">
-            <button type="button" className="info-row as-button" onClick={() => setSigningOut(true)}>
-              <span className="danger">Sign out</span><Icon name="chevron-right" size={20} className="muted" />
-            </button>
-            <div className="info-row"><span>Server</span><span className="muted mono">{BASE_URL}</span></div>
+        )}
+        <div className="info-list">
+          <div className="set-row">
+            <span className="row-ic"><Icon name="bell" size={20} /></span>
+            <span className="row-label">
+              Payment reminders
+              <span className="row-sub">They work without internet.</span>
+            </span>
+            <button
+              type="button"
+              className={`switch ${settings.notificationsEnabled ? 'on' : ''}`.trim()}
+              onClick={toggleNotifications}
+              role="switch"
+              aria-checked={settings.notificationsEnabled}
+              aria-label="Payment reminders"
+            />
           </div>
-        </section>
+          <button
+            type="button"
+            className="set-row"
+            onClick={() => setPicking(true)}
+            disabled={!settings.notificationsEnabled}
+          >
+            <span className="row-ic"><Icon name="calendar" size={20} /></span>
+            <span className="set-name">Remind me</span>
+            <span className="set-value">{reminder.label}</span>
+            <Icon name="chevron-right" size={20} className="muted" />
+          </button>
+        </div>
+        {notice && <p className="error">{notice}</p>}
+
+        <h2 className="section-title">Appearance</h2>
+        <div className="info-list">
+          <div className="set-row">
+            <span className="row-ic"><Icon name="moon" size={20} /></span>
+            <span className="set-name">Dark mode</span>
+            <button
+              type="button"
+              className={`switch ${settings.theme === 'dark' ? 'on' : ''}`.trim()}
+              onClick={() => setSettings({ ...settings, theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+              role="switch"
+              aria-checked={settings.theme === 'dark'}
+              aria-label="Dark mode"
+            />
+          </div>
+        </div>
+
+        <div className="spacer" />
+
+        <button
+          type="button"
+          className="btn btn-muted btn-block sign-out"
+          onClick={() => setSigningOut(true)}
+        >Sign out</button>
       </div>
 
-      {importing && (
-        <ImportSheet
-          catalog={catalog}
-          onClose={() => setImporting(false)}
-          onImport={async (items) => {
-            await addMany(items.map((item) => ({
-              catalogId: item.catalogId,
-              name: item.name,
-              amount: item.amount,
-              cycle: 'monthly',
-              category: item.category,
-              nextPayment: item.date,
-            })));
-            setImporting(false);
-            router.push('/sakums');
-          }}
+      {picking && (
+        <ReminderSheet
+          options={REMINDERS}
+          value={settings.reminderDays}
+          onPick={(value) => { setSettings({ ...settings, reminderDays: value }); setPicking(false); }}
+          onClose={() => setPicking(false)}
         />
       )}
 
