@@ -17,7 +17,7 @@ import Bell from '../../../components/ui/Bell.js';
 const QUICK_ACTIONS = [
   { href: '/pievienot', icon: 'add', label: 'From list', filled: true },
   { href: '/pievienot/manuali', icon: 'edit', label: 'Custom plan' },
-  { href: '/iestatijumi?imports=1', icon: 'import', label: 'Bank import' },
+  { href: '/imports', icon: 'import', label: 'Bank import' },
 ];
 
 export default function SakumsPage() {

@@ -8,7 +8,14 @@ import ServiceIcon from '../../../components/ui/ServiceIcon.js';
 import { useStore } from '../../../components/providers/StoreProvider.js';
 import { alertsFor, liveAlerts } from '../../../lib/domain/alerts.js';
 import { loadDismissed, saveDismissed } from '../../../lib/settings.js';
-import { formatLongWeekdayDate, shortDaysBadge } from '../../../lib/domain/dates.js';
+import { formatDateWithWeekday, shortDaysBadge } from '../../../lib/domain/dates.js';
+import { formatMoney, roundCents } from '../../../lib/domain/money.js';
+
+// Cik tiks ieturēts šajā reizē. Izmēģinājuma beigās tā ir pirmā pilnā maksa.
+function amountDue(alert, sub) {
+  if (alert.kind === 'trial') return roundCents(sub?.amountAfterTrial ?? sub?.amount ?? 0);
+  return roundCents(sub?.amount ?? 0);
+}
 
 export default function NotificationsPage() {
   const { subscriptions, settings, status } = useStore();
@@ -27,6 +34,17 @@ export default function NotificationsPage() {
   const liveIds = new Set(live.map((alert) => alert.id));
   const later = alerts.filter((alert) => !liveIds.has(alert.id));
   const subById = Object.fromEntries(subscriptions.map((sub) => [sub.id, sub]));
+  const groups = [
+    { key: 'week', title: 'This week', items: later.filter((a) => a.days <= 7) },
+    { key: 'later', title: 'Later this month', items: later.filter((a) => a.days > 7) },
+  ]
+    .filter((group) => group.items.length > 0)
+    .map((group) => ({
+      ...group,
+      total: roundCents(
+        group.items.reduce((sum, a) => sum + amountDue(a, subById[a.subscriptionId]), 0),
+      ),
+    }));
 
   return (
     <>
@@ -82,12 +100,19 @@ export default function NotificationsPage() {
           </>
         )}
 
-        {later.length > 0 && (
-          <>
-            <h2 className="list-title">Coming up</h2>
+        {groups.map((group) => (
+          <section key={group.key}>
+            <h2 className="section-title">
+              {group.title}
+              <span className="day-total">{formatMoney(group.total)}</span>
+            </h2>
             <div className="info-list">
-              {later.map((alert) => (
-                <Link className="row" href={`/abonements/${alert.subscriptionId}`} key={alert.id}>
+              {group.items.map((alert) => (
+                <Link
+                  className="alert-row"
+                  href={`/abonements/${alert.subscriptionId}`}
+                  key={alert.id}
+                >
                   <ServiceIcon
                     catalogId={subById[alert.subscriptionId]?.catalogId}
                     category={subById[alert.subscriptionId]?.category}
@@ -97,21 +122,22 @@ export default function NotificationsPage() {
                     <div className="row-name">{alert.name}</div>
                     <div className="row-meta">
                       {alert.kind === 'trial'
-                        ? `Trial ends ${formatLongWeekdayDate(alert.dueISO)}`
-                        : `Payment ${formatLongWeekdayDate(alert.dueISO)}`}
+                        ? `Trial ends ${formatDateWithWeekday(alert.dueISO)}`
+                        : formatDateWithWeekday(alert.dueISO)}
                     </div>
                   </div>
                   <div className="row-right">
                     <div className="row-amount">{alert.amount}</div>
-                    <span className={`badge ${alert.days <= 3 ? 'soon' : ''}`.trim()}>
-                      {shortDaysBadge(alert.days)}
-                    </span>
+                    {alert.days <= 3 && (
+                      <span className="badge soon">{shortDaysBadge(alert.days)}</span>
+                    )}
                   </div>
                 </Link>
               ))}
             </div>
-          </>
-        )}
+          </section>
+        ))}
+
       </div>
     </>
   );
