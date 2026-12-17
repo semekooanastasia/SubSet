@@ -37,7 +37,9 @@ Ekrāna stāvokļus var demonstrēt, palaižot testa serveri ar citu scenāriju:
 npm test                       # node:test, bez papildu atkarībām
 ```
 
-Būvēšana: `npm run build`.
+Būvēšana: `npm run build`. Būvēto versiju var apskatīt ar `npm run preview`
+(ports 3200) — service worker strādā tikai tajā, izstrādes serverī tas netiek
+reģistrēts, lai kešs netraucētu karsto pārlādi.
 
 ## Tehnoloģijas
 
@@ -46,6 +48,9 @@ Būvēšana: `npm run build`.
 - Dati nāk no REST API; izstrādē to aizstāj testa serveris `mock-server/` (tīrs Node, bez atkarībām)
 - Sesijas marķieris un lietotāja iestatījumi tiek glabāti pārlūkā (`localStorage`)
 - Lokālie paziņojumi ar pārlūka `Notification` API
+- Instalējama lietotne (PWA): manifests `app/manifest.js`, service worker `public/sw.js`.
+  Lietotni var uzlikt uz telefona sākuma ekrāna; bez tīkla tā atveras no keša.
+  API netiek kešots nekad, lai neparādītos vecas summas.
 - Vienībtesti ar `node:test`
 
 ## Struktūra
@@ -62,6 +67,7 @@ Būvēšana: `npm run build`.
 | `public/icons/` | Saskarnes ikonas no Figma (SVG) |
 | `public/logos/` | Pakalpojumu logotipi no Figma |
 | `public/decor/` | Sākuma ekrāna gradienta gaismas plankumi (SVG) |
+| `public/app-icons/` | Lietotnes ikonas PWA manifestam (`npm run icons`) |
 | `mock-server/` | Testa serveris bez atkarībām |
 | `tests/` | Vienībtesti naudas, datumu un .csv loģikai |
 | `docs/` | Sprinta plāni, API līgums un aizpildītā sprinta kartīte |
