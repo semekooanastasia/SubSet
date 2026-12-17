@@ -19,6 +19,7 @@ import { clearSession, getUser } from '../../../lib/session.js';
 import {
   notificationsBlocked, notificationsSupported, permissionGranted, requestPermission,
 } from '../../../lib/notifications.js';
+import { disablePush, enablePush, pushSupported } from '../../../lib/push.js';
 
 const REMINDERS = [
   { value: 1, label: '1 day before' },
@@ -45,6 +46,8 @@ export default function IestatijumiPage() {
   async function toggleNotifications() {
     if (settings.notificationsEnabled) {
       setSettings({ ...settings, notificationsEnabled: false });
+      // Serverim jāpārstāj sūtīt, nevis tikai lietotnei jāpārstāj rādīt.
+      disablePush();
       return;
     }
     if (!notificationsSupported()) {
@@ -59,6 +62,10 @@ export default function IestatijumiPage() {
     }
     setNotice('');
     setSettings({ ...settings, notificationsEnabled: true });
+
+    // Push ir papildinājums: ar to atgādinājums atnāk arī ar aizvērtu cilni.
+    // Ja neizdodas, slēdzis paliek ieslēgts un paliek lokālie paziņojumi.
+    if (pushSupported()) enablePush();
   }
 
   const reminder = REMINDERS.find((item) => item.value === settings.reminderDays) || REMINDERS[1];

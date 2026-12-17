@@ -2,7 +2,7 @@
 //
 // Versija ir keša nosaukumā. Mainot šo failu, jāpaaugstina arī versija, citādi
 // pārlūks turpina rādīt veco keša saturu.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `subset-shell-${VERSION}`;
 const PAGES = `subset-pages-${VERSION}`;
 
@@ -83,4 +83,49 @@ self.addEventListener('fetch', (event) => {
         .catch(() => caches.match(request).then((hit) => hit || caches.match('/sakums'))),
     );
   }
+});
+
+// ---------- Paziņojumi ar aizvērtu cilni ----------
+// Pārlūkā nav plānotu lokālo paziņojumu: service worker pats pēc taimera
+// nepamostas. Tāpēc brīdi izvēlas serveris un atsūta push, bet parādīt to var
+// tikai šis fails.
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    // Bojāta vai sveša ziņa: labāk parādīt tukšu virsrakstu nekā neko.
+  }
+
+  // `tag` ir atgādinājuma atslēga. Ja tas pats atgādinājums atnāk divreiz
+  // (vairākas ierīces, atkārtots mēģinājums), otrais aizstāj pirmo, nevis
+  // krājas blakus.
+  event.waitUntil(self.registration.showNotification(data.title || 'SubSet', {
+    body: data.body || '',
+    icon: '/app-icons/icon-192.png',
+    badge: '/app-icons/icon-192.png',
+    tag: data.alertId || 'subset',
+    data: { url: data.url || '/pazinojumi' },
+  }));
+});
+
+// Uzklikšķinot jāatveras konkrētā abonementa ekrānam, nevis sākumam: cilvēks
+// nupat izlasīja par vienu maksājumu un grib redzēt tieši to.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/pazinojumi';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      // Jau atvērts logs tiek izmantots atkārtoti: jauns tikai mulsinātu.
+      for (const window of windows) {
+        if ('focus' in window) {
+          if ('navigate' in window) window.navigate(url).catch(() => {});
+          return window.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });
