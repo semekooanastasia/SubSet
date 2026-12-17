@@ -244,6 +244,15 @@ demonstrēt bez koda labošanas:
 - **Paziņojuma teksts ir angliski**, tāpat kā visa saskarne. Tehniskajā uzdevumā
   piemērs ir latviski ("Pēc 2 dienām tiks ieturēti 12.99 € par Netflix").
   Teksts nāk no `lib/domain/alerts.js`, tāpēc valodu maina vienā vietā.
+  Valoda ir izvēlēta apzināti: piemērs tehniskajā uzdevumā rādīja formātu —
+  pakalpojuma nosaukums, laiks un precīza summa —, nevis valodu, un tas pats
+  teksts ir redzams paziņojumu ekrānā.
+- **"Lokālie paziņojumi" vairs nav lokāli.** Tehniskajā uzdevumā un sprintos
+  tā sauktos paziņojumus tagad sūta serveris ar Web Push. Pati prasība —
+  paziņojums pienāk arī ar aizvērtu lietotni — tiek izpildīta pat labāk nekā
+  ar pārlūka taimeri. Pēc lēmuma vārds dokumentos paliek nemainīts: tos
+  rakstīja pirms šī risinājuma, un pārrakstīt tos ar atpakaļejošu datumu
+  nozīmētu noslēpt atkāpi, nevis to nosaukt.
 - **Plānotājs griežas servera procesā.** Vienam serverim ar to pietiek. Ja to
   kādreiz palaidīs vairākās kopijās, `push_deliveries` neļaus sūtīt divreiz,
   bet pats gājiens notiks katrā kopijā.
