@@ -147,7 +147,12 @@ atbilde pateiktu, ka tāds identifikators sistēmā ir.
 
 ## Autorizācija
 
-- **Paroles.** `scrypt` no `node:crypto` ar nejaušu sāli; parametri (`N`, `r`,
+- **Paroles.** `scrypt` no `node:crypto` ar nejaušu sāli. Tas ir apzināta
+  atkāpe no `docs/SPRINT-1.md` SP1-4, kur bija rakstīts "SHA-256 jaucējsumma ar
+  nejaušu sāli (Web Crypto API)" pārlūkā: SHA-256 ir ātra ar nolūku, tāpēc
+  zagtu jaucējsummu sarakstu ar to var pāršķirot ar vārdnīcu. `scrypt` ir
+  apzināti lēna un prasa atmiņu. Turklāt pārbaude pārlūkā nav aizsardzība —
+  pieprasījumu var nosūtīt arī bez lietotnes. Parametri (`N`, `r`, parametri (`N`, `r`,
   `p`) glabājas kopā ar jaucējsummu, tāpēc tos vēlāk var palielināt, nepiespiežot
   visus mainīt paroli. Prasības: vismaz 10 zīmes, vismaz viens cipars, ne no
   biežāko paroļu saraksta — tās pašas, ko rāda ekrāns, bet pārbaudītas serverī.

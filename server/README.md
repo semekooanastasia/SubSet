@@ -22,6 +22,10 @@ cp server/.env.example server/.env
 npm run api                    # migrācijas + serveris portā 4000
 ```
 
+`server/.env` tiek nolasīts pats (Node `loadEnvFile`), tāpēc papildu karogi
+komandrindā nav vajadzīgi. Fails ir `.gitignore` sarakstā un repozitorijā
+nenonāk.
+
 Serveris pie palaišanas pats izpilda neizpildītās migrācijas, tāpēc atsevišķa
 komanda nav vajadzīga; ja to tomēr vajag atsevišķi — `npm run api:migrate`.
 
