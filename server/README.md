@@ -63,4 +63,23 @@ Adresi var nomainīt ar `TEST_DATABASE_URL`.
 
 ## Vides mainīgie
 
-Skatīt [.env.example](.env.example). Noslēpumi repozitorijā netiek glabāti.
+Skatīt [.env.example](.env.example). Noslēpumi repozitorijā netiek glabāti
+(`DEFINITION_OF_DONE.md`, 5. punkts).
+
+## Izvietošana
+
+Serveris ir rakstīts tā, lai to varētu pacelt publiski: nekas nav iešūts kodā,
+viss nāk no vides mainīgajiem.
+
+- `PORT` nāk no vides: Render, Railway un Fly to uzliek paši.
+- `DATABASE_URL` ar adresi ārpus `localhost` tiek atvērts ar TLS — mākoņa
+  bāzes (Neon, Supabase) to prasa, lokālā to neprot.
+- `NODE_ENV=production` prasa `ALLOWED_ORIGINS` un `APP_ORIGIN`. Bez tiem
+  serveris atsakās palaisties, nevis klusi atbild jebkurai lapai.
+- Migrācijas izpildās pašas pie palaišanas, tāpēc atsevišķs izvietošanas solis
+  nav vajadzīgs.
+- `GET /api/health` pārbauda arī datubāzi — to var likt par veselības pārbaudi.
+
+CORS te ir par to, kura lapa drīkst izlasīt atbildi, nevis par aizsardzību:
+pieprasījums bez `Origin` galvenes (mobilā lietotne, `curl`) tam nepakļaujas.
+Aizsardzība ir marķieris.

@@ -5,29 +5,59 @@ import { catalogRoutes } from './routes/catalog.js';
 import { subscriptionRoutes } from './routes/subscriptions.js';
 
 export function readConfig(env = process.env) {
-  return {
+  const production = env.NODE_ENV === 'production';
+
+  const config = {
+    production,
+    // Izvietošanas vide pati pasaka portu caur PORT; 4000 ir izstrādei, lai
+    // sakristu ar testa serveri un lietotnē nebūtu jāmaina adrese.
     port: Number(env.PORT || 4000),
     sessionDays: Number(env.SESSION_DAYS || 30),
     appOrigin: (env.APP_ORIGIN || 'http://localhost:3100').replace(/\/$/, ''),
-    // Tukšs saraksts nozīmē "jebkura adrese". Tas der izstrādē, kur lietotne
-    // tiek atvērta gan pa localhost, gan pa tīkla adresi telefonā.
+    // Tukšs saraksts izstrādē nozīmē "jebkura adrese": lietotni atver gan pa
+    // localhost, gan pa tīkla adresi telefonā. Ražošanā tas nav pieļaujams,
+    // un tālāk tas tiek aizliegts.
     allowedOrigins: String(env.ALLOWED_ORIGINS || '')
       .split(',')
       .map((origin) => origin.trim().replace(/\/$/, ''))
       .filter(Boolean),
     // Paroles atjaunošanas saite žurnālā: tikai izstrādē. Ražošanā žurnālus
     // lasa vairāk cilvēku nekā pastu, un saite ir tikpat laba kā parole.
-    logResetLinks: env.NODE_ENV !== 'production',
+    logResetLinks: !production,
   };
+
+  // Ražošanā trūkstošs mainīgais ir jāpamana uzreiz, nevis tad, kad serveris
+  // jau mēnesi atbild uz svešiem pieprasījumiem ar noklusējuma vērtībām.
+  // Serveris ir publiski pieejams, un lietotne nāk no cita avota, tāpēc
+  // tieši šie divi mainīgie nedrīkst palikt uzminēti.
+  if (production) {
+    const missing = [];
+    if (config.allowedOrigins.length === 0) missing.push('ALLOWED_ORIGINS');
+    if (!env.APP_ORIGIN) missing.push('APP_ORIGIN');
+    if (missing.length > 0) {
+      throw new Error(
+        `Ražošanā obligāti jānorāda: ${missing.join(', ')}. Skatīt server/.env.example.`,
+      );
+    }
+  }
+
+  return config;
 }
 
 // CORS ar rokām, nevis ar bibliotēku: galvenes ir tieši tās pašas, ko atdeva
 // testa serveris, un tās var izlasīt vienā vietā.
+//
+// Piezīme par to, ko CORS dara un ko nedara: tas ir pārlūka mehānisms.
+// Pieprasījums bez `Origin` galvenes (mobilā lietotne, curl) tam nemaz
+// nepakļaujas, tāpēc CORS nav aizsardzība — aizsardzība ir marķieris.
+// Šeit tas tikai nosaka, kuras lapas drīkst izlasīt atbildi.
 function cors(allowedOrigins) {
   return (req, res, next) => {
     const origin = String(req.headers.origin || '').replace(/\/$/, '');
     const allowed = allowedOrigins.length === 0 || allowedOrigins.includes(origin);
 
+    // Atdota tiek pati adrese, nevis `*`: ar zvaigznīti pārlūks neļautu
+    // sūtīt pieprasījumus ar akreditācijas datiem, ja tādi kādreiz parādīsies.
     if (allowed && origin) res.setHeader('Access-Control-Allow-Origin', origin);
     else if (allowedOrigins.length === 0) res.setHeader('Access-Control-Allow-Origin', '*');
 
