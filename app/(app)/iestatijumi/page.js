@@ -30,7 +30,7 @@ const REMINDERS = [
 
 export default function IestatijumiPage() {
   const router = useRouter();
-  const { settings, setSettings } = useStore();
+  const { settings, setSettings, settingsError } = useStore();
   const [signingOut, setSigningOut] = useState(false);
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
@@ -65,7 +65,13 @@ export default function IestatijumiPage() {
 
     // Push ir papildinājums: ar to atgādinājums atnāk arī ar aizvērtu cilni.
     // Ja neizdodas, slēdzis paliek ieslēgts un paliek lokālie paziņojumi.
-    if (pushSupported()) enablePush();
+    if (!pushSupported()) return;
+    const result = await enablePush();
+    if (result === 'unavailable') {
+      setNotice('Reminders with the app closed are not available yet. You will get them while the app is open.');
+    } else if (result === 'failed') {
+      setNotice('Could not set up reminders for when the app is closed. You will get them while the app is open.');
+    }
   }
 
   const reminder = REMINDERS.find((item) => item.value === settings.reminderDays) || REMINDERS[1];
@@ -108,7 +114,7 @@ export default function IestatijumiPage() {
             <span className="row-ic"><Icon name="bell" size={20} /></span>
             <span className="row-label">
               Payment reminders
-              <span className="row-sub">They work without internet.</span>
+              <span className="row-sub">Also when the app is closed.</span>
             </span>
             <button
               type="button"
@@ -132,6 +138,11 @@ export default function IestatijumiPage() {
           </button>
         </div>
         {notice && <p className="error">{notice}</p>}
+        {settingsError && (
+          <p className="error">
+            The setting was not saved. ({settingsError.code})
+          </p>
+        )}
 
         <h2 className="section-title">Appearance</h2>
         <div className="info-list">

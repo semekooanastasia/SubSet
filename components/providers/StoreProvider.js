@@ -5,6 +5,8 @@ import {
   createSubscription, deleteSubscription, fetchSubscriptions, updateSubscription,
 } from '../../lib/api/subscriptions.js';
 import { fetchCatalog } from '../../lib/api/catalog.js';
+import { fetchSettings, patchSettings } from '../../lib/api/settings.js';
+import { getToken } from '../../lib/session.js';
 import { toApiError } from '../../lib/api/errors.js';
 import { nextPaymentISO, todayISO } from '../../lib/domain/dates.js';
 import {
@@ -24,7 +26,10 @@ export function StoreProvider({ children }) {
   // plānotājs lasa tos no šejienes, nevis katrs savu kopiju no localStorage.
   // Nolasa uzreiz, nevis efektā: citādi StrictMode dubultā montāža paspēj
   // ierakstīt noklusējumus pāri saglabātajiem.
-  const [settings, setSettings] = useState(loadSettings);
+  const [settings, setSettingsValue] = useState(loadSettings);
+  // Pēdējā neizdevusies iestatījuma saglabāšana. Bez šī slēdzis pārlēktu
+  // atpakaļ bez paskaidrojuma, un cilvēks domātu, ka salūza saskarne.
+  const [settingsError, setSettingsError] = useState(null);
   // Melnraksts no formas (S-06) uz pārskatu (S-07) un atpakaļ.
   const [draft, setDraft] = useState(null);
 
@@ -53,8 +58,49 @@ export function StoreProvider({ children }) {
   }, [load]);
 
   useEffect(() => {
+    // Lokālā kopija paliek: tā ļauj uzzīmēt ekrānu uzreiz un strādāt bezsaistē.
+    // Serveris ir noteicējs, bet tas atbild vēlāk nekā jāzīmē.
     saveSettings(settings);
     document.documentElement.dataset.theme = settings.theme;
+  }, [settings]);
+
+  // Servera vērtības pārraksta lokālās, tiklīdz tās pienāk. Bez marķiera nav ko
+  // prasīt — cilvēks vēl nav pieteicies.
+  useEffect(() => {
+    if (!getToken()) return undefined;
+    const controller = new AbortController();
+    fetchSettings(controller.signal)
+      .then((remote) => setSettingsValue((current) => ({ ...current, ...remote })))
+      .catch(() => {
+        /* serveris nesasniedzams: paliek lokālā kopija */
+      });
+    return () => controller.abort();
+  }, []);
+
+  // `theme` paliek ierīcē, pārējais aiziet uz serveri. Ja serveris nepieņem,
+  // vērtība tiek atgriezta atpakaļ: rādīt "3 dienas", kamēr serveris sūta par
+  // divām, būtu melošana cilvēkam acīs.
+  const setSettings = useCallback((next) => {
+    const previous = settings;
+    const value = typeof next === 'function' ? next(previous) : next;
+    setSettingsValue(value);
+
+    const changes = {};
+    if (value.reminderDays !== previous.reminderDays) changes.reminderDays = value.reminderDays;
+    if (value.notificationsEnabled !== previous.notificationsEnabled) {
+      changes.notificationsEnabled = value.notificationsEnabled;
+    }
+    if (!Object.keys(changes).length) return;
+
+    setSettingsError(null);
+    patchSettings(changes).catch((caught) => {
+      setSettingsValue((current) => {
+        const rolled = { ...current };
+        for (const key of Object.keys(changes)) rolled[key] = previous[key];
+        return rolled;
+      });
+      setSettingsError(toApiError(caught));
+    });
   }, [settings]);
 
   // Šeit atgādinājumi tiešām tiek ieplānoti: agrāk `scheduleNotifications`
@@ -109,6 +155,7 @@ export function StoreProvider({ children }) {
     catalog,
     settings,
     setSettings,
+    settingsError,
     draft,
     setDraft,
     reload: () => load(),
@@ -116,7 +163,10 @@ export function StoreProvider({ children }) {
     addMany,
     update,
     remove,
-  }), [status, error, subscriptions, sorted, catalog, settings, draft, load, add, addMany, update, remove]);
+  }), [
+    status, error, subscriptions, sorted, catalog, settings, setSettings, settingsError,
+    draft, load, add, addMany, update, remove,
+  ]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
