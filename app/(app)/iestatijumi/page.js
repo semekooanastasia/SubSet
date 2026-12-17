@@ -30,7 +30,7 @@ const REMINDERS = [
 
 export default function IestatijumiPage() {
   const router = useRouter();
-  const { settings, setSettings, settingsError } = useStore();
+  const { settings, setSettings, settingsError, refreshPush } = useStore();
   const [signingOut, setSigningOut] = useState(false);
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
@@ -47,7 +47,7 @@ export default function IestatijumiPage() {
     if (settings.notificationsEnabled) {
       setSettings({ ...settings, notificationsEnabled: false });
       // Serverim jāpārstāj sūtīt, nevis tikai lietotnei jāpārstāj rādīt.
-      disablePush();
+      disablePush().then(refreshPush);
       return;
     }
     if (!notificationsSupported()) {
@@ -67,6 +67,9 @@ export default function IestatijumiPage() {
     // Ja neizdodas, slēdzis paliek ieslēgts un paliek lokālie paziņojumi.
     if (!pushSupported()) return;
     const result = await enablePush();
+    // Glabātuvei jāuzzina, ka tagad sūta serveris: citādi paliek arī lokālais
+    // taimeris un par vienu maksājumu atnāk divi paziņojumi.
+    await refreshPush();
     if (result === 'unavailable') {
       setNotice('Reminders with the app closed are not available yet. You will get them while the app is open.');
     } else if (result === 'failed') {

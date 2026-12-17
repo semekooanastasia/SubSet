@@ -26,7 +26,7 @@ afterEach(() => {
   delete globalThis.Notification;
 });
 
-const { scheduleNotifications, clearScheduled } = await import('../lib/notifications.js');
+const { scheduleNotifications, clearScheduled, localRemindersNeeded } = await import('../lib/notifications.js');
 
 function isoInDays(days) {
   const date = new Date();
@@ -101,4 +101,21 @@ test('izmēģinājuma beigas brīdina par summu, kas sāksies', () => {
   assert.match(shown[0].body, /12,99€/);
   assert.deepEqual(marked, [`sub-1:trial:${isoInDays(2)}`]);
   clearScheduled();
+});
+
+// ---------- Lokālais taimeris pret push ----------
+
+test('lokālais atgādinājums vajadzīgs, kad push nestrādā', () => {
+  assert.equal(localRemindersNeeded({ notificationsEnabled: true }, false), true);
+});
+
+test('push pārņem: lokālais taimeris apklust', () => {
+  // Bez šī cilvēks ar atvērtu cilni saņemtu divus vienādus paziņojumus par
+  // vienu maksājumu — vienu no servera, otru no taimera.
+  assert.equal(localRemindersNeeded({ notificationsEnabled: true }, true), false);
+});
+
+test('izslēgti paziņojumi paliek izslēgti arī ar push', () => {
+  assert.equal(localRemindersNeeded({ notificationsEnabled: false }, true), false);
+  assert.equal(localRemindersNeeded({ notificationsEnabled: false }, false), false);
 });

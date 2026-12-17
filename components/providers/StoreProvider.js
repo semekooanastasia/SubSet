@@ -12,7 +12,8 @@ import { nextPaymentISO, todayISO } from '../../lib/domain/dates.js';
 import {
   loadNotified, loadSettings, markNotified, saveSettings,
 } from '../../lib/settings.js';
-import { clearScheduled, scheduleNotifications } from '../../lib/notifications.js';
+import { clearScheduled, localRemindersNeeded, scheduleNotifications } from '../../lib/notifications.js';
+import { hasPushSubscription } from '../../lib/push.js';
 
 const StoreContext = createContext(null);
 
@@ -30,6 +31,8 @@ export function StoreProvider({ children }) {
   // Pēdējā neizdevusies iestatījuma saglabāšana. Bez šī slēdzis pārlēktu
   // atpakaļ bez paskaidrojuma, un cilvēks domātu, ka salūza saskarne.
   const [settingsError, setSettingsError] = useState(null);
+  // Vai atgādinājumus sūta serveris. Ja sūta, lokālais taimeris jāapklusina.
+  const [pushActive, setPushActive] = useState(false);
   // Melnraksts no formas (S-06) uz pārskatu (S-07) un atpakaļ.
   const [draft, setDraft] = useState(null);
 
@@ -103,10 +106,26 @@ export function StoreProvider({ children }) {
     });
   }, [settings]);
 
+  const refreshPush = useCallback(async () => {
+    setPushActive(await hasPushSubscription());
+  }, []);
+
+  useEffect(() => {
+    refreshPush();
+  }, [refreshPush, settings.notificationsEnabled]);
+
   // Šeit atgādinājumi tiešām tiek ieplānoti: agrāk `scheduleNotifications`
   // nesauca neviens, tāpēc iestatījumi bija, bet paziņojumi nekad nepienāca.
+  //
+  // Kad push strādā, lokālais taimeris tiek apturēts. Abi ņem tekstu no
+  // `alertsFor`, tāpēc cilvēks ar atvērtu cilni redzētu divus vienādus
+  // paziņojumus par vienu maksājumu. Serveris ir labākais no diviem: tas
+  // aizsniedz arī aizvērtu lietotni.
   useEffect(() => {
-    if (status !== 'ready') return undefined;
+    if (status !== 'ready' || !localRemindersNeeded(settings, pushActive)) {
+      clearScheduled();
+      return undefined;
+    }
     scheduleNotifications(
       subscriptions,
       settings,
@@ -114,7 +133,7 @@ export function StoreProvider({ children }) {
       (key) => markNotified(key, todayISO()),
     );
     return clearScheduled;
-  }, [status, subscriptions, settings]);
+  }, [status, subscriptions, settings, pushActive]);
 
   const add = useCallback(async (subscription) => {
     const created = await createSubscription(subscription);
@@ -156,6 +175,7 @@ export function StoreProvider({ children }) {
     settings,
     setSettings,
     settingsError,
+    refreshPush,
     draft,
     setDraft,
     reload: () => load(),
@@ -164,7 +184,7 @@ export function StoreProvider({ children }) {
     update,
     remove,
   }), [
-    status, error, subscriptions, sorted, catalog, settings, setSettings, settingsError,
+    status, error, subscriptions, sorted, catalog, settings, setSettings, settingsError, refreshPush,
     draft, load, add, addMany, update, remove,
   ]);
 
