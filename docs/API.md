@@ -38,7 +38,7 @@ tieši to šī pāreja pārbaudīja.
 
 | Metode | Ceļš | Atbilde | Autorizācija |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | `{ status, database }` | nav |
+| `GET` | `/api/health` | `{ status, database, push }` | nav |
 | `POST` | `/api/auth/check` | `{ exists }` | nav |
 | `POST` | `/api/auth/register` | `{ token, user }`, 201 | nav |
 | `POST` | `/api/auth/login` | `{ token, user }` | nav |
@@ -46,6 +46,11 @@ tieši to šī pāreja pārbaudīja.
 | `POST` | `/api/auth/reset/request` | `{ sent, expiresInMinutes }` | nav |
 | `POST` | `/api/auth/reset/confirm` | `{ token, user }` | nav |
 | `PATCH` | `/api/auth/password` | `{ user }` | jā |
+| `GET` | `/api/push/key` | `{ publicKey }` | nav |
+| `POST` | `/api/push/subscriptions` | `{ id }`, 201 | jā |
+| `DELETE` | `/api/push/subscriptions` | 204, bez satura | jā |
+| `GET` | `/api/settings` | `{ reminderDays, notificationsEnabled }` | jā |
+| `PATCH` | `/api/settings` | `{ reminderDays, notificationsEnabled }` | jā |
 | `GET` | `/api/catalog` | `{ items: Service[] }` | jā |
 | `GET` | `/api/subscriptions` | `{ items: Subscription[] }` | jā |
 | `POST` | `/api/subscriptions` | `Subscription`, 201 | jā |
@@ -113,6 +118,53 @@ arī abonementa īpašnieku.
 Katalogs glabājas tabulās `services` un `service_plans`; sākotnējie dati nāk no
 migrācijas `002_kataloga_dati.sql`.
 
+## Push paziņojumi
+
+Tehniskā uzdevuma prasība (Must have 6): paziņojums telefonā precīzi 48 stundas
+pirms maksājuma. Tīmeklī nav API, kas ieplānotu vietējo paziņojumu uz
+pēcrītdienu, tāpēc to sūta serveris.
+
+Ierīces pieteikšana — ķermenis ir tas, ko atdod pārlūka
+`PushSubscription.toJSON()`, plus laika josla:
+
+```json
+{
+  "endpoint": "https://fcm.googleapis.com/fcm/send/...",
+  "keys": { "p256dh": "...", "auth": "..." },
+  "timezone": "Europe/Riga",
+  "userAgent": "nav obligāts"
+}
+```
+
+`timezone` nāk no `Intl.DateTimeFormat().resolvedOptions().timeZone`. Bez tās
+serveris nezina, kad lietotājam ir pulksten 9 no rīta — tas var stāvēt citā
+joslā. Nederīga josla pieteikšanos neatceļ: tiek lietota `Europe/Riga`.
+
+Noņemšana: `DELETE /api/push/subscriptions` ar ķermeni `{ "endpoint": "..." }`.
+
+Ziņa, kas nonāk pie `service worker`:
+
+```json
+{
+  "alertId": "9fe4fc9c-...:2027-03-15",
+  "subscriptionId": "9fe4fc9c-...",
+  "kind": "charge",
+  "title": "In 2 days: Netflix 13,99€",
+  "body": "On Monday, Mar 15, 13,99€ will be charged for Netflix. Are you still using this service?",
+  "url": "/abonements/9fe4fc9c-..."
+}
+```
+
+`title` un `body` nāk no `lib/domain/alerts.js` — tā paša moduļa, no kura
+tekstu ņem paziņojumu ekrāns. `kind` ir `charge` vai `trial`.
+
+`reminderDays` pieņem tikai 1, 2, 3 vai 7 (tehniskajā uzdevumā atļautās
+vērtības); noklusējums ir 2. Noformējums (`theme`) uz serveri nenonāk: tas ir
+par ierīci, ne par kontu.
+
+Bez VAPID atslēgām serveris strādā tāpat, tikai paziņojumu galapunkti atbild
+ar 503 `PUSH-01`, un plānotājs netiek palaists.
+
 ## Kļūdas
 
 Kļūdas atbildes ķermenis vienmēr ir vienāds:
@@ -139,6 +191,7 @@ Ekrāni šķiro pēc `code`, nevis pēc teksta, tāpēc kods ir daļa no līguma
 | `VALID-02` | 400 / 422 | Nederīgs JSON pieprasījumā; parole neatbilst prasībām |
 | `VALID-03` | 422 | Jaunā parole sakrīt ar veco |
 | `SUB-404` | 404 | Abonementa nav vai tas pieder citam kontam |
+| `PUSH-01` | 503 | Serverī nav VAPID atslēgu, paziņojumi izslēgti |
 | `SYNC-01` | 500 | Servera kļūda (testa serverī — scenārijs `error`) |
 | `HTTP-<n>` | n | Atbilde bez sava koda |
 
@@ -184,6 +237,18 @@ demonstrēt bez koda labošanas:
 - **Pasts netiek sūtīts.** Paroles atjaunošanas saite nonāk servera žurnālā,
   nevis lietotāja pastkastē. Vajadzīgs pasta pakalpojums (piemēram, SMTP vai
   Resend) un vēstules sagatave.
+- **Atgādinājuma iestatījums tagad ir uz servera.** Tehniskajā uzdevumā rakstīts,
+  ka tas glabājas lokālajā atmiņā; tas bija rakstīts par vietējiem paziņojumiem.
+  Sūta serveris, tāpēc serverim tas ir jāzina. Lietotnē `lib/settings.js`
+  joprojām glabā noformējumu — tas tiešām ir par ierīci.
+- **Paziņojuma teksts ir angliski**, tāpat kā visa saskarne. Tehniskajā uzdevumā
+  piemērs ir latviski ("Pēc 2 dienām tiks ieturēti 12.99 € par Netflix").
+  Teksts nāk no `lib/domain/alerts.js`, tāpēc valodu maina vienā vietā.
+- **Plānotājs griežas servera procesā.** Vienam serverim ar to pietiek. Ja to
+  kādreiz palaidīs vairākās kopijās, `push_deliveries` neļaus sūtīt divreiz,
+  bet pats gājiens notiks katrā kopijā.
+- **iOS rāda tīmekļa paziņojumus tikai tad, ja lietotne ir uzlikta uz sākuma
+  ekrāna** (iOS 16.4+). Android tie strādā arī pārlūkā.
 - **Mēģinājumu skaits nav ierobežots.** Paroli var minēt bez gala. Vajadzīga
   skaitīšana pēc e-pasta un pēc adreses, ar aizturi pēc dažiem mēģinājumiem.
 - **Izeja lietotnē neanulē marķieri.** Galapunkts ir, bet ekrāns to nesauc.

@@ -60,7 +60,7 @@ reģistrēts, lai kešs netraucētu karsto pārlādi.
 - Tipogrāfija: Inter caur `next/font/google`; krāsas un atstatumi — CSS mainīgie `app/globals.css`
 - Dati nāk no REST API `server/`; izstrādē to var aizstāt testa serveris `mock-server/` (tīrs Node, bez atkarībām)
 - Sesijas marķieris un lietotāja iestatījumi tiek glabāti pārlūkā (`localStorage`)
-- Lokālie paziņojumi ar pārlūka `Notification` API
+- Push paziņojumi: serveris sūta Web Push, `service worker` tos rāda arī ar aizvērtu cilni
 - Instalējama lietotne (PWA): manifests `app/manifest.js`, service worker `public/sw.js`.
   Lietotni var uzlikt uz telefona sākuma ekrāna; bez tīkla tā atveras no keša.
   API netiek kešots nekad, lai neparādītos vecas summas.
@@ -131,7 +131,7 @@ Galapunkti, kļūdu kodi, autorizācijas modelis un abu serveru salīdzinājums:
 - Kopsumma mēnesī un gadā (gada abonementi tiek pārrēķināti mēneša ekvivalentā)
 - Bezmaksas izmēģinājuma atzīme: summa netiek ieskaitīta, kamēr izmēģinājums nav beidzies
 - Maksājumu kalendārs un izdevumu sadalījums pa kategorijām
-- Lokālie paziņojumi pirms maksājuma ar konfigurējamu brīdinājuma laiku
+- Push paziņojumi pirms maksājuma ar konfigurējamu brīdinājuma laiku (1, 2, 3 dienas vai nedēļa)
 - Bankas izraksta .csv imports ar apstiprināšanas sarakstu
 
 ## Darba process
