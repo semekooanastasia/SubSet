@@ -7,7 +7,10 @@ on:
     branches: [main]
 
 jobs:
+  # Lietotne: vienībtesti un būvēšana. Serveris šeit nav vajadzīgs — neviens
+  # `fetch` izsaukums būvēšanas laikā nenotiek.
   build:
+    name: Lietotne
     runs-on: ubuntu-latest
 
     steps:
@@ -26,3 +29,46 @@ jobs:
 
       - name: Būvēt lietotni
         run: npm run build
+
+  # Serveris: tie paši testi, kas lokāli, pret īstu PostgreSQL. Viltotu
+  # datubāzi te nebūtu vērts likt — pārbaudīta tiek tieši tās uzvedība
+  # (unikalitāte, ārējās atslēgas, `numeric` tipi).
+  server:
+    name: Serveris
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: subset_test
+        ports:
+          - 5432:5432
+        # Darbs sākas tikai tad, kad bāze tiešām atbild, nevis kad konteiners
+        # ir palaists: citādi pirmais vaicājums krīt nejauši.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Instalēt servera atkarības
+        run: npm ci
+        working-directory: server
+
+      - name: Palaist servera testus
+        run: npm test
+        working-directory: server
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/subset_test
