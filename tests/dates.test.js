@@ -63,9 +63,9 @@ test('atgādinājums pārlec pāri mēneša sākumam', () => {
 });
 
 test('formatReminder atgriež tekstu ar nedēļas dienu un laiku', () => {
-  assert.equal(formatReminder('2026-10-15', 2), 'otrdien, 13. okt. 09:00');
+  assert.equal(formatReminder('2026-10-15', 2), 'Tue, Oct 13 09:00');
 });
 
 test('formatDateWithWeekdayYear pievieno gadu', () => {
-  assert.equal(formatDateWithWeekdayYear('2026-10-15'), 'ceturtdien, 15. okt. 2026');
+  assert.equal(formatDateWithWeekdayYear('2026-10-15'), 'Thu, Oct 15, 2026');
 });

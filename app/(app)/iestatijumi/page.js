@@ -1,143 +1,191 @@
 'use client';
 
-// S-12: iestatījumi, paziņojumi un datu imports.
+// S-12: iestatījumi un paziņojumi.
+// Izkārtojums pēc nozares parauga (Kraken, Lightyear, Buddy): augšā profils
+// kā viens bloks, tad īsas sadaļas, katrā rindā ikona kreisajā malā, bet
+// izvēles vērtība — labajā. Atgādinājuma laiks atveras loksnē, nevis stāv
+// ekrānā kā četras rindas.
+// Bankas izraksta imports šeit vairs nav: tam ir savs ekrāns /imports,
+// ko atver ātrā darbība "Bank import" sākuma ekrānā.
 import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useStore } from '../../../components/providers/StoreProvider.js';
 import TopBar from '../../../components/ui/TopBar.js';
 import Icon from '../../../components/ui/Icon.js';
-import ImportSheet from '../../../components/ImportSheet.js';
 import ConfirmModal from '../../../components/ConfirmModal.js';
-import { loadSettings, saveSettings } from '../../../lib/settings.js';
+import ReminderSheet from '../../../components/ui/ReminderSheet.js';
 import { clearSession, getUser } from '../../../lib/session.js';
-import { BASE_URL } from '../../../lib/api/client.js';
-import { notificationsSupported, permissionGranted, requestPermission } from '../../../lib/notifications.js';
+import {
+  notificationsBlocked, notificationsSupported, permissionGranted, requestPermission,
+} from '../../../lib/notifications.js';
+import { disablePush, enablePush, pushSupported } from '../../../lib/push.js';
 
 const REMINDERS = [
-  { value: 1, label: '1 dienu pirms' },
-  { value: 2, label: '2 dienas pirms' },
-  { value: 3, label: '3 dienas pirms' },
-  { value: 7, label: '1 nedēļu pirms' },
+  { value: 1, label: '1 day before' },
+  { value: 2, label: '2 days before', hint: 'recommended' },
+  { value: 3, label: '3 days before' },
+  { value: 7, label: '1 week before' },
 ];
 
 export default function IestatijumiPage() {
   const router = useRouter();
-  const params = useSearchParams();
-  const { catalog, addMany } = useStore();
-  const [settings, setSettings] = useState(loadSettings());
-  const [importing, setImporting] = useState(params.get('imports') === '1');
+  const { settings, setSettings, settingsError, refreshPush } = useStore();
   const [signingOut, setSigningOut] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
+  const [blocked, setBlocked] = useState(false);
+  const [user, setUser] = useState(null);
 
+  // Sistēmas līmeņa aizliegumu un profilu var nolasīt tikai pārlūkā.
   useEffect(() => {
-    saveSettings(settings);
-    document.documentElement.dataset.theme = settings.theme;
-  }, [settings]);
+    setBlocked(notificationsBlocked());
+    setUser(getUser());
+  }, []);
 
   async function toggleNotifications() {
     if (settings.notificationsEnabled) {
       setSettings({ ...settings, notificationsEnabled: false });
+      // Serverim jāpārstāj sūtīt, nevis tikai lietotnei jāpārstāj rādīt.
+      disablePush().then(refreshPush);
       return;
     }
     if (!notificationsSupported()) {
-      setNotice('Šī ierīce neatbalsta lokālos paziņojumus.');
+      setNotice('This device does not support local notifications.');
       return;
     }
     const granted = permissionGranted() || await requestPermission();
     if (!granted) {
-      setNotice('Paziņojumi ir bloķēti ierīces iestatījumos.');
+      setBlocked(notificationsBlocked());
+      setNotice('Notifications are blocked in your device settings.');
       return;
     }
     setNotice('');
     setSettings({ ...settings, notificationsEnabled: true });
+
+    // Push ir papildinājums: ar to atgādinājums atnāk arī ar aizvērtu cilni.
+    // Ja neizdodas, slēdzis paliek ieslēgts un paliek lokālie paziņojumi.
+    if (!pushSupported()) return;
+    const result = await enablePush();
+    // Glabātuvei jāuzzina, ka tagad sūta serveris: citādi paliek arī lokālais
+    // taimeris un par vienu maksājumu atnāk divi paziņojumi.
+    await refreshPush();
+    if (result === 'unavailable') {
+      setNotice('Reminders with the app closed are not available yet. You will get them while the app is open.');
+    } else if (result === 'failed') {
+      setNotice('Could not set up reminders for when the app is closed. You will get them while the app is open.');
+    }
   }
 
-  const user = getUser();
+  const reminder = REMINDERS.find((item) => item.value === settings.reminderDays) || REMINDERS[1];
+  const initial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
 
   return (
     <>
-      <TopBar title="Iestatījumi" />
+      <TopBar title="Settings" />
 
-      <div className="content">
-        <h2 className="section-title">Profils</h2>
+      <div className="content spread">
         <div className="info-list">
-          <div className="info-row"><span>Vārds</span><span>{user?.name || '—'}</span></div>
-          <div className="info-row"><span>E-pasts</span><span>{user?.email || '—'}</span></div>
+          <div className="profile-row">
+            <span className="avatar" aria-hidden="true">{initial}</span>
+            <span className="profile-text">
+              <span className="profile-name">{user?.name || '—'}</span>
+              <span className="profile-email">{user?.email || '—'}</span>
+            </span>
+          </div>
+          <Link className="set-row" href="/iestatijumi/parole">
+            <span className="row-ic"><Icon name="lock" size={20} /></span>
+            <span className="set-name">{user?.hasPassword ? 'Change password' : 'Set password'}</span>
+            <Icon name="chevron-right" size={20} className="muted" />
+          </Link>
         </div>
 
-        <h2 className="section-title">Paziņojumi</h2>
+        <h2 className="section-title">Notifications</h2>
+        {blocked && (
+          <div className="warn-card" role="status">
+            <Icon name="info" size={20} />
+            <div>
+              <p className="warn-title">Notifications are turned off for this site</p>
+              <p className="warn-text">
+                Allow them in your browser or device settings, then turn the switch on again.
+              </p>
+            </div>
+          </div>
+        )}
         <div className="info-list">
-          <div className="info-row">
-            <span>Atgādinājumi pirms maksājuma</span>
+          <div className="set-row">
+            <span className="row-ic"><Icon name="bell" size={20} /></span>
+            <span className="row-label">
+              Payment reminders
+              <span className="row-sub">Also when the app is closed.</span>
+            </span>
             <button
               type="button"
-              className={`switch ${settings.notificationsEnabled ? 'on' : ''}`}
+              className={`switch ${settings.notificationsEnabled ? 'on' : ''}`.trim()}
               onClick={toggleNotifications}
-              aria-label="Ieslēgt paziņojumus"
+              role="switch"
+              aria-checked={settings.notificationsEnabled}
+              aria-label="Payment reminders"
             />
           </div>
-          <div className="info-row">
-            <span>Brīdināt</span>
-            <select
-              className="input compact"
-              value={settings.reminderDays}
-              onChange={(event) => setSettings({ ...settings, reminderDays: Number(event.target.value) })}
-            >
-              {REMINDERS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-          </div>
+          <button
+            type="button"
+            className="set-row"
+            onClick={() => setPicking(true)}
+            disabled={!settings.notificationsEnabled}
+          >
+            <span className="row-ic"><Icon name="calendar" size={20} /></span>
+            <span className="set-name">Remind me</span>
+            <span className="set-value">{reminder.label}</span>
+            <Icon name="chevron-right" size={20} className="muted" />
+          </button>
         </div>
         {notice && <p className="error">{notice}</p>}
+        {settingsError && (
+          <p className="error">
+            The setting was not saved. ({settingsError.code})
+          </p>
+        )}
 
-        <h2 className="section-title">Izskats</h2>
+        <h2 className="section-title">Appearance</h2>
         <div className="info-list">
-          <div className="info-row">
-            <span>Tumšais režīms</span>
+          <div className="set-row">
+            <span className="row-ic"><Icon name="moon" size={20} /></span>
+            <span className="set-name">Dark mode</span>
             <button
               type="button"
-              className={`switch ${settings.theme === 'dark' ? 'on' : ''}`}
+              className={`switch ${settings.theme === 'dark' ? 'on' : ''}`.trim()}
               onClick={() => setSettings({ ...settings, theme: settings.theme === 'dark' ? 'light' : 'dark' })}
-              aria-label="Tumšais režīms"
+              role="switch"
+              aria-checked={settings.theme === 'dark'}
+              aria-label="Dark mode"
             />
           </div>
         </div>
 
-        <h2 className="section-title">Dati</h2>
-        <div className="info-list">
-          <button type="button" className="info-row as-button" onClick={() => setImporting(true)}>
-            <span>Importēt bankas izrakstu (.csv)</span><Icon name="chevron-right" size={20} className="muted" />
-          </button>
-          <div className="info-row"><span>Serveris</span><span className="muted mono">{BASE_URL}</span></div>
-          <button type="button" className="info-row as-button" onClick={() => setSigningOut(true)}>
-            <span className="danger">Iziet no profila</span><Icon name="chevron-right" size={20} className="muted" />
-          </button>
-        </div>
+        <div className="spacer" />
+
+        <button
+          type="button"
+          className="btn btn-muted btn-block sign-out"
+          onClick={() => setSigningOut(true)}
+        >Sign out</button>
       </div>
 
-      {importing && (
-        <ImportSheet
-          catalog={catalog}
-          onClose={() => setImporting(false)}
-          onImport={async (items) => {
-            await addMany(items.map((item) => ({
-              catalogId: item.catalogId,
-              name: item.name,
-              amount: item.amount,
-              cycle: 'monthly',
-              category: item.category,
-              nextPayment: item.date,
-            })));
-            setImporting(false);
-            router.push('/sakums');
-          }}
+      {picking && (
+        <ReminderSheet
+          options={REMINDERS}
+          value={settings.reminderDays}
+          onPick={(value) => { setSettings({ ...settings, reminderDays: value }); setPicking(false); }}
+          onClose={() => setPicking(false)}
         />
       )}
 
       {signingOut && (
         <ConfirmModal
-          title="Iziet no profila?"
-          message="Dati paliek serverī, tu vari atkal pieteikties ar to pašu e-pastu."
-          confirmLabel="Iziet"
+          title="Sign out?"
+          message="Your data stays on the server — you can sign back in with the same email."
+          confirmLabel="Sign out"
           onCancel={() => setSigningOut(false)}
           onConfirm={() => { clearSession(); router.replace('/ieeja'); }}
         />

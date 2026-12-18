@@ -22,7 +22,7 @@ export default function LoadingState() {
           </div>
         ))}
       </div>
-      <p className="state-hint">Ielādējam tavus abonementus…</p>
+      <p className="state-hint">Loading your subscriptions…</p>
     </div>
   );
 }

@@ -22,7 +22,7 @@
       "autoPort": false
     },
     {
-      "name": "SubSet Mock API \u2014 error",
+      "name": "SubSet Mock API — error",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
@@ -32,7 +32,7 @@
       "autoPort": false
     },
     {
-      "name": "SubSet Mock API \u2014 empty",
+      "name": "SubSet Mock API — empty",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
@@ -42,13 +42,23 @@
       "autoPort": false
     },
     {
-      "name": "SubSet Mock API \u2014 slow",
+      "name": "SubSet Mock API — slow",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
         "mock:slow"
       ],
       "port": 4000,
+      "autoPort": false
+    },
+    {
+      "name": "SubSet Prod Preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview"
+      ],
+      "port": 3200,
       "autoPort": false
     }
   ]

@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { parseStatement } from '../lib/csv.js';
 
 const CATALOG = [
-  { id: 'spotify', name: 'Spotify', category: 'Mūzika' },
-  { id: 'netflix', name: 'Netflix', category: 'Izklaide' },
+  { id: 'spotify', name: 'Spotify', category: 'Music' },
+  { id: 'netflix', name: 'Netflix', category: 'Entertainment' },
 ];
 
 test('parsē izrakstu ar semikolu atdalītāju', () => {
@@ -20,7 +20,7 @@ test('parsē izrakstu ar semikolu atdalītāju', () => {
   assert.equal(rows[0].catalogId, 'spotify');
   assert.equal(rows[0].amount, 7.99);
   assert.equal(rows[0].date, '2026-10-05');
-  assert.equal(rows[0].category, 'Mūzika');
+  assert.equal(rows[0].category, 'Music');
 });
 
 test('parsē izrakstu ar komatu atdalītāju un punktu decimāldaļā', () => {
@@ -70,7 +70,7 @@ test('atkārtots maksājums ārpus kataloga tiek piedāvāts importam', () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].catalogId, null);
   assert.equal(rows[0].amount, 29);
-  assert.equal(rows[0].category, 'Cits');
+  assert.equal(rows[0].category, 'Other');
 });
 
 test('tukšs izraksts neizraisa kļūdu', () => {
