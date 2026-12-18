@@ -213,5 +213,6 @@ test('katalogs un abonementi bez marķiera neatveras', async () => {
 test('veselības pārbaude strādā bez marķiera', async () => {
   const response = await context.request('/api/health');
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body, { status: 'ok', database: 'ok' });
+  // `push` pasaka, vai šajā vidē ir VAPID atslēgas. Testos tās ir izdomātas.
+  assert.deepEqual(response.body, { status: 'ok', database: 'ok', push: true });
 });

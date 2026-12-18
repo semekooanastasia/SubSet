@@ -2,7 +2,10 @@ import express from 'express';
 import { errorHandler, fail } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { catalogRoutes } from './routes/catalog.js';
+import { pushRoutes } from './routes/push.js';
+import { settingsRoutes } from './routes/settings.js';
 import { subscriptionRoutes } from './routes/subscriptions.js';
+import { readPushConfig } from './push/vapid.js';
 
 export function readConfig(env = process.env) {
   const production = env.NODE_ENV === 'production';
@@ -24,6 +27,8 @@ export function readConfig(env = process.env) {
     // Paroles atjaunošanas saite žurnālā: tikai izstrādē. Ražošanā žurnālus
     // lasa vairāk cilvēku nekā pastu, un saite ir tikpat laba kā parole.
     logResetLinks: !production,
+    // Bez VAPID atslēgām serveris strādā tālāk, tikai bez paziņojumiem.
+    push: readPushConfig(env),
   };
 
   // Ražošanā trūkstošs mainīgais ir jāpamana uzreiz, nevis tad, kad serveris
@@ -91,13 +96,17 @@ export function createApp(pool, config = readConfig()) {
   app.get('/api/health', async (req, res) => {
     try {
       await pool.query('select 1');
-      res.json({ status: 'ok', database: 'ok' });
+      // `push` pasaka, vai paziņojumi ir ieslēgti šajā vidē. Noslēpumu te nav:
+      // tikai "ir atslēgas" vai "nav".
+      res.json({ status: 'ok', database: 'ok', push: config.push.enabled });
     } catch {
       res.status(503).json({ status: 'degraded', database: 'down' });
     }
   });
 
   app.use('/api/auth', authRoutes(pool, config));
+  app.use('/api/push', pushRoutes(pool, config.push));
+  app.use('/api/settings', settingsRoutes(pool));
   app.use('/api/catalog', catalogRoutes(pool));
   app.use('/api/subscriptions', subscriptionRoutes(pool));
 

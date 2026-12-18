@@ -29,7 +29,17 @@ export function useServer() {
     });
     await migrate(context.pool);
 
-    const config = { ...readConfig({ SESSION_DAYS: '30' }), logResetLinks: false };
+    // Paziņojumi testos ir ieslēgti ar izdomātām atslēgām: galapunkti pārbauda
+    // tikai to, vai atslēgas vispār ir. Uz āru nekas neaiziet — plānotājs
+    // testos saņem savu sūtītāju, un īstais netiek palaists.
+    const config = {
+      ...readConfig({
+        SESSION_DAYS: '30',
+        VAPID_PUBLIC_KEY: 'testa-publiska-atslega',
+        VAPID_PRIVATE_KEY: 'testa-privata-atslega',
+      }),
+      logResetLinks: false,
+    };
     const server = createApp(context.pool, config).listen(0);
     await new Promise((resolve) => server.once('listening', resolve));
     const { port } = server.address();

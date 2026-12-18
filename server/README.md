@@ -62,8 +62,36 @@ Adresi var nomainīt ar `TEST_DATABASE_URL`.
 | `lib/tokens.js` | Nejauši marķieri un to jaucējsummas |
 | `lib/validate.js` | Ievades pārbaude un atļauto lauku saraksts |
 | `lib/errors.js` | Viens kļūdas tips un kopīgais kļūdu apstrādātājs |
-| `routes/` | Galapunkti: `auth`, `catalog`, `subscriptions` |
+| `lib/timezone.js` | Laika joslas: kad lietotājam ir pulksten 9 no rīta |
+| `push/vapid.js` | VAPID atslēgas un sūtītājs |
+| `push/scheduler.js` | Kam un kad jāsūta atgādinājums |
+| `routes/` | Galapunkti: `auth`, `catalog`, `subscriptions`, `push`, `settings` |
 | `tests/` | Vienībtesti un testi pret īstu datubāzi |
+
+## Push paziņojumi
+
+Tehniskā uzdevuma prasība (Must have 6): paziņojums telefonā precīzi 48 stundas
+pirms maksājuma, ar pakalpojuma nosaukumu un precīzu summu. Tīmeklī nav API,
+kas ieplānotu vietējo paziņojumu uz pēcrītdienu — `setTimeout` dzīvo tikai
+tik ilgi, kamēr cilne ir atvērta. Tāpēc sūta serveris.
+
+```bash
+npx web-push generate-vapid-keys     # vienu reizi
+# ieraksti abas atslēgas server/.env failā
+```
+
+Bez atslēgām serveris strādā tāpat, tikai paziņojumu galapunkti atbild ar
+503 `PUSH-01`, un plānotājs netiek palaists. Tāpēc CI un izstrāde neprasa
+nekādus noslēpumus.
+
+Paziņojuma tekstu veido `lib/domain/alerts.js` — tas pats modulis, no kura to
+ņem paziņojumu ekrāns. Otrs teksta variants nozīmētu, ka ekrānā un telefonā
+agri vai vēlu rakstīs dažādi.
+
+Laika josla nāk no ierīces un tiek glabāta kopā ar to. Bez tās serveris
+nezinātu, kad lietotājam ir pulksten 9 no rīta: tas var stāvēt pavisam citā
+joslā. Ja cilvēkam ir vairākas ierīces dažādās joslās, tiek ņemta pēdējā
+redzētā — sūtīt vienu atgādinājumu divreiz dažādos laikos būtu sliktāk.
 
 ## Vides mainīgie
 
