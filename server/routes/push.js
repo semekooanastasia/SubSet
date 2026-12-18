@@ -41,9 +41,15 @@ export function pushRoutes(pool, pushConfig) {
     const auth = String(req.body?.keys?.auth ?? '').trim();
     if (!p256dh || !auth) throw fail(422, 'VALID-01', 'Push keys are required.');
 
-    // Josla nāk no ierīces. Nederīga nav iemesls atteikt pieteikšanos —
-    // cilvēks paziņojumu saņems, tikai pēc projekta mājas joslas.
-    const timezone = isValidTimeZone(req.body?.timezone) ? req.body.timezone : 'Europe/Riga';
+    // Josla nāk no ierīces, un bez tās serveris nezina, kad cilvēkam ir
+    // deviņi no rīta. Agrāk šeit klusi stājās projekta mājas josla: atbilde
+    // bija 201, bet cilvēkam ārpus Latvijas atgādinājums aizietu nepareizā
+    // laikā, un neviens to neuzzinātu. Labāk pateikt uzreiz un skaļi.
+    const timezone = String(req.body?.timezone ?? '').trim();
+    if (!timezone) throw fail(422, 'VALID-01', 'A time zone is required.');
+    if (!isValidTimeZone(timezone)) {
+      throw fail(422, 'VALID-01', 'The time zone is not recognised.');
+    }
     const userAgent = String(req.body?.userAgent ?? '').slice(0, 300) || null;
 
     const id = await saveSubscription(pool, req.user.id, {

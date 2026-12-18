@@ -173,17 +173,42 @@ test('nederīga adrese un trūkstošas atslēgas netiek pieņemtas', async () =>
   assert.equal(noKeys.status, 422);
 });
 
-test('nederīga laika josla nav iemesls atteikt pieteikšanos', async () => {
+test('bez laikā joslas pieteikšanos nepieņem', async () => {
+  // Bez joslas serveris nezina, kad cilvēkam ir deviņi no rīta. Klusējot
+  // likt projekta mājas joslu nozīmētu atbildēt "izdarīts" un sūtīt
+  // nepareizā laikā, tāpēc atbilde ir kļūda, nevis 201.
+  const { token, email } = await signUp(context);
+
+  for (const timezone of [undefined, '', '   ', 'Izdomāta/Josla', 42]) {
+    const body = { ...DEVICE };
+    if (timezone === undefined) delete body.timezone;
+    else body.timezone = timezone;
+
+    const response = await context.request('/api/push/subscriptions', {
+      method: 'POST', token, body,
+    });
+    assert.equal(response.status, 422, String(timezone));
+    assert.equal(response.body.error.code, 'VALID-01', String(timezone));
+  }
+
+  // Adrese testa failā ir viena, tāpēc jāskatās tieši šī cilvēka ieraksti:
+  // kaimiņu testi savus jau ir izveidojuši.
+  assert.equal(await countFor('push_subscriptions', email), 0, 'ieraksts netapa');
+});
+
+test('josla tiek saglabāta tieši tāda, kāda atsūtīta', async () => {
+  // Bāzē vairs nav noklusējuma, tāpēc tas, kas ierakstā stāv, ir tas, ko
+  // ierīce tiešām pateica par sevi.
   const { token } = await signUp(context);
   const response = await context.request('/api/push/subscriptions', {
-    method: 'POST', token, body: { ...DEVICE, timezone: 'Izdomāta/Josla' },
+    method: 'POST', token, body: { ...DEVICE, timezone: 'America/New_York' },
   });
   assert.equal(response.status, 201);
 
   const { rows } = await context.pool.query(
     'select timezone from push_subscriptions where endpoint = $1', [DEVICE.endpoint],
   );
-  assert.equal(rows[0].timezone, 'Europe/Riga');
+  assert.equal(rows[0].timezone, 'America/New_York');
 });
 
 test('plānotājs sūta vienu reizi un atkārtoti vairs nesūta', async () => {

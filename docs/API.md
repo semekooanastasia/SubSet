@@ -136,9 +136,11 @@ Ierīces pieteikšana — ķermenis ir tas, ko atdod pārlūka
 }
 ```
 
-`timezone` nāk no `Intl.DateTimeFormat().resolvedOptions().timeZone`. Bez tās
-serveris nezina, kad lietotājam ir pulksten 9 no rīta — tas var stāvēt citā
-joslā. Nederīga josla pieteikšanos neatceļ: tiek lietota `Europe/Riga`.
+`timezone` ir obligāta un nāk no `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+Bez tās serveris nezina, kad lietotājam ir pulksten 9 no rīta — tas var stāvēt
+citā joslā. Trūkstoša vai nepazīstama josla dod `422 VALID-01`. Agrāk tādā
+gadījumā klusi stājās `Europe/Riga` un atbilde bija `201`: cilvēks ārpus
+Latvijas saņemtu atgādinājumu nepareizā laikā un to nekad neuzzinātu.
 
 Noņemšana: `DELETE /api/push/subscriptions` ar ķermeni `{ "endpoint": "..." }`.
 
