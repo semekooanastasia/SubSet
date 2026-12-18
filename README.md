@@ -6,8 +6,18 @@ cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:4000
 npm start                    # testa serveris portā 4000 + lietotne http://localhost:3100
 ```
 
-Testa serveri un lietotni var palaist arī atsevišķi: `npm run mock` un `npm run dev`.
-Pieteikšanās: jebkurš e-pasts ar `@`; paroli šī versija neprasa.
+Ar īsto serveri (vajadzīgs PostgreSQL, skatīt [server/README.md](server/README.md)):
+
+```bash
+createdb subset
+npm run api:install
+npm run api                  # API portā 4000: migrācijas + serveris
+npm run dev                  # lietotne http://localhost:3100
+```
+
+Abi serveri atbild pēc viena līguma un vienā portā, tāpēc lietotnē nekas nav
+jāmaina — jāpalaiž viens vai otrs. Testa serveri un lietotni var palaist arī
+atsevišķi: `npm run mock` un `npm run dev`.
 
 [![CI](https://github.com/semekooanastasia/SubSet/actions/workflows/ci.yml/badge.svg)](https://github.com/semekooanastasia/SubSet/actions/workflows/ci.yml)
 
@@ -34,7 +44,8 @@ Ekrāna stāvokļus var demonstrēt, palaižot testa serveri ar citu scenāriju:
 ### Testi
 
 ```bash
-npm test                       # node:test, bez papildu atkarībām
+npm test                       # lietotnes vienībtesti (node:test, bez papildu atkarībām)
+npm run test:server            # servera testi pret PostgreSQL (createdb subset_test)
 ```
 
 Būvēšana: `npm run build`. Būvēto versiju var apskatīt ar `npm run preview`
@@ -44,8 +55,10 @@ reģistrēts, lai kešs netraucētu karsto pārlādi.
 ## Tehnoloģijas
 
 - Next.js 16 (App Router) + React 19, bez UI bibliotēkām
+- Serveris: Node.js + Express, dati PostgreSQL (`pg`, SQL migrācijas bez ORM)
+- Paroles: `scrypt` no `node:crypto`; sesija — nejaušs marķieris, bāzē tikai tā jaucējsumma
 - Tipogrāfija: Inter caur `next/font/google`; krāsas un atstatumi — CSS mainīgie `app/globals.css`
-- Dati nāk no REST API; izstrādē to aizstāj testa serveris `mock-server/` (tīrs Node, bez atkarībām)
+- Dati nāk no REST API `server/`; izstrādē to var aizstāt testa serveris `mock-server/` (tīrs Node, bez atkarībām)
 - Sesijas marķieris un lietotāja iestatījumi tiek glabāti pārlūkā (`localStorage`)
 - Lokālie paziņojumi ar pārlūka `Notification` API
 - Instalējama lietotne (PWA): manifests `app/manifest.js`, service worker `public/sw.js`.
@@ -68,12 +81,16 @@ reģistrēts, lai kešs netraucētu karsto pārlādi.
 | `public/logos/` | Pakalpojumu logotipi no Figma |
 | `public/decor/` | Sākuma ekrāna gradienta gaismas plankumi (SVG) |
 | `public/app-icons/` | Lietotnes ikonas PWA manifestam (`npm run icons`) |
-| `mock-server/` | Testa serveris bez atkarībām |
+| `server/` | REST API: Express, PostgreSQL, migrācijas, testi |
+| `mock-server/` | Testa serveris bez atkarībām (izstrādei un ekrāna stāvokļiem) |
 | `tests/` | Vienībtesti naudas, datumu un .csv loģikai |
 | `docs/` | Sprinta plāni, API līgums un aizpildītā sprinta kartīte |
 
 ## Arhitektūra
 
+- **Serveris** — `server/`. Express maršruti plānā slānī; SQL dzīvo `server/db/`,
+  pārbaudes un paroļu loģika — `server/lib/`. Katrs vaicājums par abonementiem
+  satur `user_id`, tāpēc svešs ieraksts neatveras arī pēc tieša identifikatora.
 - **API klients** — `lib/api/client.js`. Bāzes adrese nāk no `NEXT_PUBLIC_API_URL`,
   galvenes (`Accept`, `Content-Type`, `Authorization`, `X-Client`) tiek veidotas vienā vietā,
   visas kļūdas tiek pārveidotas vienā tipā `ApiError` ar lauku `code`.
@@ -87,7 +104,7 @@ reģistrēts, lai kešs netraucētu karsto pārlādi.
   tāpēc krāsu dod `currentColor` un viena ikona der abos režīmos. Pakalpojumu logotipi
   (`public/logos/`) ir attēli ar savām zīmola krāsām; sasaiste ir `lib/domain/logos.js`.
 
-Galapunkti, kļūdu kodi un pamatojums, kāpēc pagaidām tiek lietots testa serveris:
+Galapunkti, kļūdu kodi, autorizācijas modelis un abu serveru salīdzinājums:
 [docs/API.md](docs/API.md).
 
 ## Maršruti
@@ -107,7 +124,7 @@ Galapunkti, kļūdu kodi un pamatojums, kāpēc pagaidām tiek lietots testa ser
 
 ## Funkcionalitāte
 
-- Lietotāja reģistrācija, pieteikšanās un profils
+- Lietotāja reģistrācija, pieteikšanās, paroles maiņa un atjaunošana
 - Populāro pakalpojumu katalogs ar iepriekš definētiem tarifu plāniem
 - Abonementu pievienošana no kataloga vai manuāli, rediģēšana un dzēšana ar apstiprinājumu
 - Saraksts, kas sakārtots pēc tuvākā maksājuma, ar atlikušo dienu skaitu
